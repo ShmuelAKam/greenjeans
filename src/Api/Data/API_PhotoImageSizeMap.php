@@ -56,6 +56,7 @@ class API_PhotoImageSizeMap
     /**
      * Factory method: Create instance from array
      * @param array<string, string> $arrayValues
+     * @return API_PhotoImageSizeMap
      */
     public static function newFromArray(array $arrayValues): API_PhotoImageSizeMap
     {

@@ -43,6 +43,7 @@ class API_DocumentImageSizeMap
     /**
      * Factory method: Create instance from array
      * @param array<string, string> $arrayValues
+     * @return API_DocumentImageSizeMap
      */
     public static function newFromArray(array $arrayValues): API_DocumentImageSizeMap
     {

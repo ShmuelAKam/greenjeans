@@ -6,8 +6,13 @@ use ShmuelAKam\Greenjeans\Api\API_Base;
 
 /**
  * API_Name - Describes the FULL name of a profile.
- * This basic data structure does NOT have API of its own.
- * {@link API_Name}
+ * This basic data structure does NOT have API of its own. It's just a simple
+ * structure that I put together to handle the nicknames field of profile, which
+ * returns a 2D array of names. This is why the only real functions it has are
+ * hydration and factory functions (and setters/getters for the data fields).
+ *
+ * In theory I could also use it to handle all of the name fields in API_Profile
+ * itself, but that could much complicate the [already written] logic.
  */
 class API_Name
 {

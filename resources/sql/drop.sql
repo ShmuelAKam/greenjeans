@@ -59,7 +59,6 @@ DROP TABLE IF EXISTS geni_revisions;
 DROP TABLE IF EXISTS geni_events;
 DROP TABLE IF EXISTS geni_locations;
 DROP TABLE IF EXISTS geni_dates;
-DROP TABLE IF EXISTS geni_names;
 DROP TABLE IF EXISTS geni_phone_numbers;
 DROP TABLE IF EXISTS geni_photo_sizes;
 DROP TABLE IF EXISTS geni_video_sizes;

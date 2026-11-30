@@ -96,24 +96,6 @@ CREATE TABLE IF NOT EXISTS "geni_events" (
 
 CREATE INDEX IF NOT EXISTS "idx_events_owner" ON "geni_events" ("owner_id");
 
-CREATE TABLE IF NOT EXISTS "geni_names" (
-    "id"              INTEGER PRIMARY KEY AUTOINCREMENT,
-    "owner_id"        TEXT,
-    "display_name"    TEXT,
-    "first_name"      TEXT,
-    "last_name"       TEXT,
-    "maiden_name"     TEXT,
-    "middle_name"     TEXT,
-    "suffix"          TEXT,
-    "nicknames"       TEXT,
-    "title"           TEXT,
-    "run_id"          INTEGER NOT NULL,
-
-    FOREIGN KEY ("run_id") REFERENCES "geni_runs"("run_id") ON DELETE CASCADE
-);
-
-CREATE INDEX IF NOT EXISTS "idx_names_owner" ON "geni_names" ("owner_id");
-
 CREATE TABLE IF NOT EXISTS "geni_phone_numbers" (
     "id"              INTEGER PRIMARY KEY AUTOINCREMENT,
     "owner_id"        TEXT,

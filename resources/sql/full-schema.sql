@@ -100,24 +100,6 @@ CREATE TABLE IF NOT EXISTS geni_events (
     FOREIGN KEY (run_id) REFERENCES geni_runs(run_id) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
-CREATE TABLE IF NOT EXISTS geni_names (
-    id                  INT AUTO_INCREMENT,
-    owner_id            VARCHAR(50),
-    display_name        VARCHAR(255),
-    first_name          VARCHAR(100),
-    last_name           VARCHAR(100),
-    maiden_name         VARCHAR(100),
-    middle_name         VARCHAR(100),
-    suffix              VARCHAR(20),
-    nicknames           TEXT,
-    title               VARCHAR(100),
-    run_id              INT NOT NULL,
-    
-    PRIMARY KEY (id),
-    INDEX idx_owner (owner_id),
-    FOREIGN KEY (run_id) REFERENCES geni_runs(run_id) ON DELETE CASCADE
-) ENGINE=InnoDB;
-
 CREATE TABLE IF NOT EXISTS geni_phone_numbers (
     id                  INT AUTO_INCREMENT,
     owner_id            VARCHAR(50),
@@ -248,7 +230,7 @@ CREATE TABLE IF NOT EXISTS geni_profiles (
     middle_name          VARCHAR(100),
     last_name            VARCHAR(100),
     maiden_name          VARCHAR(100),
-    suffix               VARCHAR(20),
+    suffix               VARCHAR(100),
     gender               VARCHAR(10),
     is_alive             TINYINT(1),
     public               TINYINT(1),
@@ -388,7 +370,7 @@ CREATE TABLE IF NOT EXISTS geni_profile_names_localized (
     last_name           VARCHAR(100),
     maiden_name         VARCHAR(100),
     middle_name         VARCHAR(100),
-    suffix              VARCHAR(20),
+    suffix              VARCHAR(100),
     nicknames           TEXT,
     title               VARCHAR(100),
     

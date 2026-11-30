@@ -165,7 +165,7 @@ class DB_NameMapper extends DB_BaseMapper
 
         foreach ($names as $locale => $nameObj)
         {
-            $this->create($nameObj, $profileID, $locale);
+            $this->save($nameObj, $profileID, $locale);
         }
     }
 

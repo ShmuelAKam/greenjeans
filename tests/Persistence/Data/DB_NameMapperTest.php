@@ -80,7 +80,7 @@ class DB_NameMapperTest extends DB_MapperTestBase
         $name      = $nameMapFactory->makePresetName($presetKey);
 
         //-------------------------------
-        $insertedID = $this->mapper->create($name, $profileID, $locale);
+        $insertedID = $this->mapper->save($name, $profileID, $locale);
 
         $retrievedAll = $this->mapper->readAll($profileID);
         //-------------------------------

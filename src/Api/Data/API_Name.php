@@ -17,8 +17,9 @@ use ShmuelAKam\Greenjeans\Api\API_Base;
 class API_Name
 {
     /**
-     * @var array Fields in object AND in array received from API. Does NOT include
-     *            'nicknames', which requires special handling because it's an array.
+     * @var array<string>
+     *      Fields in object AND in array received from API. Does NOT include
+     *      'nicknames', which requires special handling because it's an array.
      */
     private const FIELD_NAMES = [
         'display_name',

@@ -39,6 +39,8 @@ class DB_UserMapper extends DB_BaseMapper
         'uploaded-videos'    => [ 'get' => 'getUploadedVideos',    'col' => 'video_id',   'table' => 'geni_videos'    ]
     ];
 
+    //------------------------------------------------------
+
     private DB_LinkTableMapper $linkMapper;
     private \PDOStatement $queryInsert;
     private \PDOStatement $queryUpdate;
@@ -250,7 +252,7 @@ class DB_UserMapper extends DB_BaseMapper
         {
             if ($user->isLoaded($callAPI))
             {
-                $tableName  = $this->makeTableName($callAPI);
+                $tableName = $this->makeTableName($callAPI);
 
                 // Call specific getter to get table values (if loaded).
 
@@ -276,7 +278,7 @@ class DB_UserMapper extends DB_BaseMapper
     {
         foreach (array_keys(self::COLLECTIONS) as $callAPI)
         {
-            $tableName  = $this->makeTableName($callAPI);
+            $tableName = $this->makeTableName($callAPI);
 
             $this->linkMapper->clear($tableName, 'user_id', $userID);
         }
@@ -295,7 +297,7 @@ class DB_UserMapper extends DB_BaseMapper
 
         foreach (self::COLLECTIONS as $callAPI => $work)
         {
-            $tableName  = $this->makeTableName($callAPI);
+            $tableName = $this->makeTableName($callAPI);
 
             $values = $this->linkMapper->readCol($tableName, 'user_id', $userID, $work['col']);
 
@@ -317,7 +319,7 @@ class DB_UserMapper extends DB_BaseMapper
 
     //--------------------------------------------------
 
-    private function makeTableName ($collectionName)
+    private function makeTableName(string $collectionName): string
     {
         return 'geni_user_' . str_replace('-', '_', $collectionName);
     }

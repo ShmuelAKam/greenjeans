@@ -143,7 +143,7 @@ class DB_RunMapper
     {
         $sql  = "DELETE FROM geni_runs WHERE run_id = :runId";
         $stmt = $this->pdo->prepare($sql);
-        $stmt->execute(['runId' => $this->runId]);
+        $stmt->execute(['runId' => $this->runID]);
 
         return $stmt->rowCount();
     }

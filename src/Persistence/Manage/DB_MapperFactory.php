@@ -45,7 +45,7 @@ class DB_MapperFactory
     /**
      * Constructor.
      * @param PDO    $pdo       Global PDO used throughout the persistence layer.
-     * @param int    $run_id    defined at the beginning of the run. Is used throughout
+     * @param int    $runID     defined at the beginning of the run. Is used throughout
      *                          the persistence layer to define a "unit of work".
      * @param string $profileID Of the user running the script. Is needed by the
      *                          DB_UserMapper.

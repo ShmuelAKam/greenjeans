@@ -193,7 +193,7 @@ class DB_ProjectMapper extends DB_BaseMapper
                     'profile_id',
                     $project->getProfiles()->getListIDs(),
                     true,
-                    );
+                );
             }
 
             // Persist Collaborators list
@@ -206,7 +206,7 @@ class DB_ProjectMapper extends DB_BaseMapper
                     'profile_id',
                     $project->getCollaborators()->getListIDs(),
                     true,
-                    );
+                );
             }
 
             // Persist Followers list
@@ -219,7 +219,7 @@ class DB_ProjectMapper extends DB_BaseMapper
                     'profile_id',
                     $project->getFollowers()->getListIDs(),
                     true,
-                    );
+                );
             }
         }
     }

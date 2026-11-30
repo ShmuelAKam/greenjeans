@@ -47,7 +47,7 @@ class DB_LinkTableMapper extends DB_BaseMapper
     /**
      * Internal helper to create and cache statements by their structural fingerprint.
      *
-     * @param 'insert'|'select'|'row'|'clear'|'count' $type The SQL operation type.
+     * @param 'insert'|'select'|'row'|'clear'|'count'|'remove' $type The SQL operation type.
      * @param string  $table     Table name
      * @param string  $keyCol    Key   column to operate by.
      * @param string  $valCol    Value column to insert, select or delete.

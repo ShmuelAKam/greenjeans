@@ -73,7 +73,7 @@ class API_Profile extends API_Base
      * as those used for the API field names. The exceptions are the lists of
      * objects - projects, documents, photos and videos, who have specific data
      * members.
-     * @var array<string, mixed>:
+     * @var array<string, mixed>
      *
      * 'about_me'             - string.    Profile's about me section (cf. detail_strings).
      *                                     Must be requested.

@@ -99,7 +99,7 @@ abstract class DB_BaseMapper
     protected function __construct(PDO $pdo, int $run_id, string $tableName, string $idColumn)
     {
         $this->pdo       = $pdo;
-        $this->run_id    = $run_id;
+        $this->runID     = $run_id;
         $this->tableName = $tableName;
         $this->idColumn  = $idColumn;
 
@@ -200,7 +200,7 @@ abstract class DB_BaseMapper
             $sql = "SELECT COUNT(*) FROM `{$table}` WHERE `{$column}` = :val AND run_id = :run_id";
 
             $stmt = $this->pdo->prepare($sql);
-            $stmt->bindValue(':run_id', $this->run_id, PDO::PARAM_INT);
+            $stmt->bindValue(':run_id', $this->getRunID(), PDO::PARAM_INT);
 
             self::$countTableStmts [$cacheKey] = $stmt;
         }
@@ -416,7 +416,7 @@ abstract class DB_BaseMapper
 
     protected function getRunID(): int
     {
-        return $this->run_id;
+        return $this->runID;
     }
 
     /**

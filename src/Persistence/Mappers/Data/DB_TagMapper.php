@@ -47,7 +47,6 @@ class DB_TagMapper extends DB_BaseMapper
             $ownerID,
             'profile_id',
             $profileID,
-            false,
         );
     }
 

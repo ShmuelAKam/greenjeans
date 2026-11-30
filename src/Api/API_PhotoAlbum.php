@@ -279,7 +279,7 @@ class API_PhotoAlbum extends API_Base
     //=====================================================
     // This class does not have ANY setter methods.
 
-    public function getCoverPhoto(): API_PhotoImageSizeMap
+    public function getCoverPhoto(): ?API_PhotoImageSizeMap
     {
         return $this->cover_photo;
     }

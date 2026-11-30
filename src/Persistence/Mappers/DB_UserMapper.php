@@ -123,17 +123,20 @@ class DB_UserMapper extends DB_BaseMapper
      */
     protected function create(API_User $user): void
     {
-        $metadata = $user->isLoaded('metadata') ? json_encode($user->getMetadata()) : null;
+        $this->runInTransaction(function () use ($user): void
+        {
+            $metadata = $user->isLoaded('metadata') ? json_encode($user->getMetadata()) : null;
 
-        $this->executeWithBinds($this->queryInsert, [
-            'name'     => $user->getName(),
-            'account'  => $user->getAccountType(),
-            'metadata' => $metadata
-        ]);
+            $this->executeWithBinds($this->queryInsert, [
+                'name'     => $user->getName(),
+                'account'  => $user->getAccountType(),
+                'metadata' => $metadata
+            ]);
 
-        $this->userID = $this->getPDO()->lastInsertId();
+            $this->userID = $this->getPDO()->lastInsertId();
 
-        $this->saveCollections($user, $this->getUserID());
+            $this->saveCollections($user, $this->getUserID());
+        });
     }
 
     /**
@@ -173,36 +176,39 @@ class DB_UserMapper extends DB_BaseMapper
      */
     protected function update(API_User $user): void
     {
-        if ($user->isLoaded('metadata'))
+        $this->runInTransaction(function () use ($user): void
         {
-            $metadata = json_encode($user->getMetadata());
+            if ($user->isLoaded('metadata'))
+            {
+                $metadata = json_encode($user->getMetadata());
 
-            $this->executeWithBinds($this->queryUpdate, [
-                'name'     => $user->getName(),
-                'account'  => $user->getAccountType(),
-                'metadata' => $metadata,
-            ]);
-        }
-        else
-        {
-            // If metadata is NOT loaded, update scalar fields without overwriting
-            // metadata_json
+                $this->executeWithBinds($this->queryUpdate, [
+                    'name'     => $user->getName(),
+                    'account'  => $user->getAccountType(),
+                    'metadata' => $metadata,
+                ]);
+            }
+            else
+            {
+                // If metadata is NOT loaded, update scalar fields without overwriting
+                // metadata_json
 
-            $sql = "UPDATE geni_users SET
-                        name         = :name,
-                        account_type = :account
-                    WHERE run_id = :run_id";
+                $sql = "UPDATE geni_users SET
+                            name         = :name,
+                            account_type = :account
+                        WHERE run_id = :run_id";
 
-            $stmt = $this->getPDO()->prepare($sql);
-            $this->executeWithBinds($stmt, [
-                'name'     => $user->getName(),
-                'account'  => $user->getAccountType(),
-            ]);
-        }
+                $stmt = $this->getPDO()->prepare($sql);
+                $this->executeWithBinds($stmt, [
+                    'name'     => $user->getName(),
+                    'account'  => $user->getAccountType(),
+                ]);
+            }
 
-        $userID = $this->getUserID();
+            $userID = $this->getUserID();
 
-        $this->saveCollections($user, $userID);
+            $this->saveCollections($user, $userID);
+        });
     }
 
     /**
@@ -210,11 +216,14 @@ class DB_UserMapper extends DB_BaseMapper
      */
     public function delete(): void
     {
-        $userID = $this->getUserID();
+        $this->runInTransaction(function (): void
+        {
+            $userID = $this->getUserID();
 
-        $this->deleteById($userID);
+            $this->deleteById($userID);
 
-        $this->deleteCollections($userID);
+            $this->deleteCollections($userID);
+        });
     }
 
     //--------------------------------------------------

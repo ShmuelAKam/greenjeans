@@ -75,16 +75,19 @@ class DB_UnionMapper extends DB_BaseMapper
      */
     public function save(API_Union $union): string
     {
-        if ($this->exists($union->getID()))
+        return $this->runInTransaction(function () use ($union): string
         {
-            $this->update($union);
-        }
-        else
-        {
-            $this->create($union);
-        }
+            if ($this->exists($union->getID()))
+            {
+                $this->update($union);
+            }
+            else
+            {
+                $this->create($union);
+            }
 
-        return $union->getID();
+            return $union->getID();
+        });
     }
 
     /**
@@ -93,19 +96,22 @@ class DB_UnionMapper extends DB_BaseMapper
      */
     protected function create(API_Union $union): void
     {
-        $unionID = $union->getID();
+        $this->runInTransaction(function () use ($union): void
+        {
+            $unionID = $union->getID();
 
-        $marriageId = $union->getMarriage() ? $this->eventMapper->create($union->getMarriage(), $unionID) : null;
-        $divorceId  = $union->getDivorce() ? $this->eventMapper->create($union->getDivorce(), $unionID) : null;
+            $marriageId = $union->getMarriage() ? $this->eventMapper->create($union->getMarriage(), $unionID) : null;
+            $divorceId  = $union->getDivorce() ? $this->eventMapper->create($union->getDivorce(), $unionID) : null;
 
-        $this->executeWithBinds($this->queryInsert, [
-            'id'          => $unionID,
-            'status'      => $union->getStatus(),
-            'marriage_id' => $marriageId,
-            'divorce_id'  => $divorceId
-        ]);
+            $this->executeWithBinds($this->queryInsert, [
+                'id'          => $unionID,
+                'status'      => $union->getStatus(),
+                'marriage_id' => $marriageId,
+                'divorce_id'  => $divorceId
+            ]);
 
-        $this->saveCollections($union);
+            $this->saveCollections($union);
+        });
     }
 
     /**
@@ -158,35 +164,38 @@ class DB_UnionMapper extends DB_BaseMapper
      */
     protected function update(API_Union $union): void
     {
-        $unionID = $union->getID();
-
-        $this->executeWithBinds($this->querySelectIDs, ['union_id' => $unionID]);
-
-        $old = $this->querySelectIDs->fetch(PDO::FETCH_ASSOC);
-
-        $marriageId = $union->getMarriage() ? $this->eventMapper->create($union->getMarriage(), $unionID) : null;
-        $divorceId  = $union->getDivorce() ? $this->eventMapper->create($union->getDivorce(), $unionID) : null;
-
-        $this->executeWithBinds($this->queryUpdate, [
-            'status'      => $union->getStatus(),
-            'marriage_id' => $marriageId,
-            'divorce_id'  => $divorceId,
-            'id'          => $unionID
-        ]);
-
-        $this->saveCollections($union);
-
-        // Delete old event objects.
-
-        if (isset($old['marriage_id']))
+        $this->runInTransaction(function () use ($union): void
         {
-            $this->eventMapper->delete((int) $old['marriage_id']);
-        }
+            $unionID = $union->getID();
 
-        if (isset($old['divorce_id']))
-        {
-            $this->eventMapper->delete((int) $old['divorce_id']);
-        }
+            $this->executeWithBinds($this->querySelectIDs, ['union_id' => $unionID]);
+
+            $old = $this->querySelectIDs->fetch(PDO::FETCH_ASSOC);
+
+            $marriageId = $union->getMarriage() ? $this->eventMapper->create($union->getMarriage(), $unionID) : null;
+            $divorceId  = $union->getDivorce() ? $this->eventMapper->create($union->getDivorce(), $unionID) : null;
+
+            $this->executeWithBinds($this->queryUpdate, [
+                'status'      => $union->getStatus(),
+                'marriage_id' => $marriageId,
+                'divorce_id'  => $divorceId,
+                'id'          => $unionID
+            ]);
+
+            $this->saveCollections($union);
+
+            // Delete old event objects.
+
+            if (isset($old['marriage_id']))
+            {
+                $this->eventMapper->delete((int) $old['marriage_id']);
+            }
+
+            if (isset($old['divorce_id']))
+            {
+                $this->eventMapper->delete((int) $old['divorce_id']);
+            }
+        });
     }
 
     /**
@@ -195,29 +204,32 @@ class DB_UnionMapper extends DB_BaseMapper
      */
     public function delete(string $unionID): void
     {
-        $this->executeWithBinds($this->querySelectIDs, ['union_id' => $unionID]);
-
-        $row = $this->querySelectIDs->fetch(PDO::FETCH_ASSOC);
-
-        if (!$row)
+        $this->runInTransaction(function () use ($unionID): void
         {
-            // Union was already deleted.
-            return;
-        }
+            $this->executeWithBinds($this->querySelectIDs, ['union_id' => $unionID]);
 
-        $this->deleteById($unionID);
+            $row = $this->querySelectIDs->fetch(PDO::FETCH_ASSOC);
 
-        if (isset($row['marriage_id']))
-        {
-            $this->eventMapper->delete((int) $row['marriage_id']);
-        }
+            if (!$row)
+            {
+                // Union was already deleted.
+                return;
+            }
 
-        if (isset($row['divorce_id']))
-        {
-            $this->eventMapper->delete((int) $row['divorce_id']);
-        }
+            $this->deleteById($unionID);
 
-        $this->deleteCollections($unionID);
+            if (isset($row['marriage_id']))
+            {
+                $this->eventMapper->delete((int) $row['marriage_id']);
+            }
+
+            if (isset($row['divorce_id']))
+            {
+                $this->eventMapper->delete((int) $row['divorce_id']);
+            }
+
+            $this->deleteCollections($unionID);
+        });
     }
 
     //------------------------------------------------------

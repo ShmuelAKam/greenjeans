@@ -112,16 +112,19 @@ class DB_DocumentMapper extends DB_BaseMapper
      */
     public function save(API_Document $doc): string
     {
-        if ($this->exists($doc->getId()))
+        return $this->runInTransaction(function () use ($doc): string
         {
-            $this->update($doc);
-        }
-        else
-        {
-            $this->create($doc);
-        }
+            if ($this->exists($doc->getID()))
+            {
+                $this->update($doc);
+            }
+            else
+            {
+                $this->create($doc);
+            }
 
-        return $doc->getID();
+            return $doc->getID();
+        });
     }
 
     /**
@@ -129,33 +132,36 @@ class DB_DocumentMapper extends DB_BaseMapper
      */
     protected function create(API_Document $doc): void
     {
-        $docID = $doc->getId();
+        $this->runInTransaction(function () use ($doc): void
+        {
+            $docID = $doc->getID();
 
-        $dateId     = $doc->getDate() ? $this->dateMapper->create($doc->getDate(), $docID) : null;
-        $locationId = $doc->getLocation() ? $this->locationMapper->create($doc->getLocation(), $docID) : null;
-        $sizeMapId  = $doc->getSizes() ? $this->sizeMapper->create($doc->getSizes()) : null;
+            $dateId     = $doc->getDate() ? $this->dateMapper->create($doc->getDate(), $docID) : null;
+            $locationId = $doc->getLocation() ? $this->locationMapper->create($doc->getLocation(), $docID) : null;
+            $sizeMapId  = $doc->getSizes() ? $this->sizeMapper->create($doc->getSizes()) : null;
 
-        $createParams = [
-            'doc_id'     => $docID,
-            'title'      => $doc->getTitle(),
-            'desc'       => $doc->getDescription(),
-            'text'       => $doc->getText(),
-            'attr'       => $doc->getAttribution(),
-            'ctype'      => $doc->getContentType(),
-            'guid'       => $doc->getGuid(),
-            'pages'      => $doc->getPageCount(),
-            'src'        => $doc->getSourceUrl(),
-            'url'        => $doc->getUrl(),
-            'date_id'    => $dateId,
-            'created_at' => $doc->getCreatedAt(),
-            'updated_at' => $doc->getUpdatedAt(),
-            'loc_id'     => $locationId,
-            'size_id'    => $sizeMapId
-        ];
+            $createParams = [
+                'doc_id'     => $docID,
+                'title'      => $doc->getTitle(),
+                'desc'       => $doc->getDescription(),
+                'text'       => $doc->getText(),
+                'attr'       => $doc->getAttribution(),
+                'ctype'      => $doc->getContentType(),
+                'guid'       => $doc->getGuid(),
+                'pages'      => $doc->getPageCount(),
+                'src'        => $doc->getSourceUrl(),
+                'url'        => $doc->getUrl(),
+                'date_id'    => $dateId,
+                'created_at' => $doc->getCreatedAt(),
+                'updated_at' => $doc->getUpdatedAt(),
+                'loc_id'     => $locationId,
+                'size_id'    => $sizeMapId
+            ];
 
-        $this->executeWithBinds($this->queryInsert, $createParams);
+            $this->executeWithBinds($this->queryInsert, $createParams);
 
-        $this->saveCollections($doc, clear: false);
+            $this->saveCollections($doc, clear: false);
+        });
     }
 
     public function read(string $docID, bool $fullRead): ?API_Document
@@ -211,35 +217,38 @@ class DB_DocumentMapper extends DB_BaseMapper
      */
     protected function update(API_Document $doc): void
     {
-        $docID = $doc->getId();
+        $this->runInTransaction(function () use ($doc): void
+        {
+            $docID = $doc->getID();
 
-        $this->cleanupSubIDs($docID);
+            $this->cleanupSubIDs($docID);
 
-        // 2. Create new sub-objects
-        $dateId     = $doc->getDate() ? $this->dateMapper->create($doc->getDate(), $docID) : null;
-        $locationId = $doc->getLocation() ? $this->locationMapper->create($doc->getLocation(), $docID) : null;
-        $sizeMapId  = $doc->getSizes() ? $this->sizeMapper->create($doc->getSizes()) : null;
+            // 2. Create new sub-objects
+            $dateId     = $doc->getDate() ? $this->dateMapper->create($doc->getDate(), $docID) : null;
+            $locationId = $doc->getLocation() ? $this->locationMapper->create($doc->getLocation(), $docID) : null;
+            $sizeMapId  = $doc->getSizes() ? $this->sizeMapper->create($doc->getSizes()) : null;
 
-        // 3. Update parent
-        $this->executeWithBinds($this->queryUpdate, [
-            'title'      => $doc->getTitle(),
-            'desc'       => $doc->getDescription(),
-            'text'       => $doc->getText(),
-            'attr'       => $doc->getAttribution(),
-            'ctype'      => $doc->getContentType(),
-            'guid'       => $doc->getGuid(),
-            'pages'      => $doc->getPageCount(),
-            'src'        => $doc->getSourceUrl(),
-            'url'        => $doc->getUrl(),
-            'date_id'    => $dateId,
-            'created_at' => $doc->getCreatedAt(),
-            'updated_at' => $doc->getUpdatedAt(),
-            'loc_id'     => $locationId,
-            'size_id'    => $sizeMapId,
-            'doc_id'     => $docID
-        ]);
+            // 3. Update parent
+            $this->executeWithBinds($this->queryUpdate, [
+                'title'      => $doc->getTitle(),
+                'desc'       => $doc->getDescription(),
+                'text'       => $doc->getText(),
+                'attr'       => $doc->getAttribution(),
+                'ctype'      => $doc->getContentType(),
+                'guid'       => $doc->getGuid(),
+                'pages'      => $doc->getPageCount(),
+                'src'        => $doc->getSourceUrl(),
+                'url'        => $doc->getUrl(),
+                'date_id'    => $dateId,
+                'created_at' => $doc->getCreatedAt(),
+                'updated_at' => $doc->getUpdatedAt(),
+                'loc_id'     => $locationId,
+                'size_id'    => $sizeMapId,
+                'doc_id'     => $docID
+            ]);
 
-        $this->saveCollections($doc, clear: false);
+            $this->saveCollections($doc, clear: false);
+        });
     }
 
     /**
@@ -248,14 +257,17 @@ class DB_DocumentMapper extends DB_BaseMapper
      */
     public function delete(string $docID): void
     {
-        // Get IDs of sub-objects and delete them before deleting document object.
-        $this->cleanupSubIDs($docID);
+        $this->runInTransaction(function () use ($docID): void
+        {
+            // Get IDs of sub-objects and delete them before deleting document object.
+            $this->cleanupSubIDs($docID);
 
-        // Delete row of document object.
-        $this->deleteById($docID);
+            // Delete row of document object.
+            $this->deleteById($docID);
 
-        // Clear link-tables and other sub-tables from document data.
-        $this->deleteCollections($docID);
+            // Clear link-tables and other sub-tables from document data.
+            $this->deleteCollections($docID);
+        });
     }
 
     //------------------------------------------------------
@@ -272,7 +284,7 @@ class DB_DocumentMapper extends DB_BaseMapper
      */
     private function saveCollections(API_Document $doc, bool $clear): void
     {
-        $docID = $doc->getId();
+        $docID = $doc->getID();
 
         // Labels (simple strings)
         if ($doc->isLoaded('labels'))

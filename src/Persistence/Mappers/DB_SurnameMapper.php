@@ -58,16 +58,19 @@ class DB_SurnameMapper extends DB_BaseMapper
      */
     public function save(API_Surname $surname): string
     {
-        if ($this->exists($surname->getID()))
+        return $this->runInTransaction(function () use ($surname): string
         {
-            $this->update($surname);
-        }
-        else
-        {
-            $this->create($surname);
-        }
+            if ($this->exists($surname->getID()))
+            {
+                $this->update($surname);
+            }
+            else
+            {
+                $this->create($surname);
+            }
 
-        return $surname->getID();
+            return $surname->getID();
+        });
     }
 
     /**
@@ -76,19 +79,22 @@ class DB_SurnameMapper extends DB_BaseMapper
      */
     protected function create(API_Surname $surname): void
     {
-        $followerCount = $surname->isLoaded('followers') ? $surname->getFollowerCount() : -1;
-        $profileCount  = $surname->isLoaded('profiles') ? $surname->getProfileCount() : -1;
+        $this->runInTransaction(function () use ($surname): void
+        {
+            $followerCount = $surname->isLoaded('followers') ? $surname->getFollowerCount() : -1;
+            $profileCount  = $surname->isLoaded('profiles') ? $surname->getProfileCount() : -1;
 
-        $this->executeWithBinds($this->queryInsert, [
-            'id'      => $surname->getID(),
-            'slug'    => $surname->getSluggedName(),
-            'desc'    => $surname->getDescription(),
-            'url'     => $surname->getURL(),
-            'f_count' => $followerCount,
-            'p_count' => $profileCount
-        ]);
+            $this->executeWithBinds($this->queryInsert, [
+                'id'      => $surname->getID(),
+                'slug'    => $surname->getSluggedName(),
+                'desc'    => $surname->getDescription(),
+                'url'     => $surname->getURL(),
+                'f_count' => $followerCount,
+                'p_count' => $profileCount
+            ]);
 
-        $this->saveCollections($surname);
+            $this->saveCollections($surname);
+        });
     }
 
     /**
@@ -139,19 +145,22 @@ class DB_SurnameMapper extends DB_BaseMapper
      */
     protected function update(API_Surname $surname): void
     {
-        $followerCount = $surname->isLoaded('followers') ? $surname->getFollowerCount() : -1;
-        $profileCount  = $surname->isLoaded('profiles') ? $surname->getProfileCount() : -1;
+        $this->runInTransaction(function () use ($surname): void
+        {
+            $followerCount = $surname->isLoaded('followers') ? $surname->getFollowerCount() : -1;
+            $profileCount  = $surname->isLoaded('profiles') ? $surname->getProfileCount() : -1;
 
-        $this->executeWithBinds($this->queryUpdate, [
-            'slug'    => $surname->getSluggedName(),
-            'desc'    => $surname->getDescription(),
-            'url'     => $surname->getURL(),
-            'f_count' => $followerCount,
-            'p_count' => $profileCount,
-            'id'      => $surname->getID()
-        ]);
+            $this->executeWithBinds($this->queryUpdate, [
+                'slug'    => $surname->getSluggedName(),
+                'desc'    => $surname->getDescription(),
+                'url'     => $surname->getURL(),
+                'f_count' => $followerCount,
+                'p_count' => $profileCount,
+                'id'      => $surname->getID()
+            ]);
 
-        $this->saveCollections($surname);
+            $this->saveCollections($surname);
+        });
     }
 
     /**
@@ -160,9 +169,12 @@ class DB_SurnameMapper extends DB_BaseMapper
      */
     public function delete(string $surnameID): void
     {
-        $this->deleteById($surnameID);
+        $this->runInTransaction(function () use ($surnameID): void
+        {
+            $this->deleteById($surnameID);
 
-        $this->deleteCollections($surnameID);
+            $this->deleteCollections($surnameID);
+        });
     }
 
     //------------------------------------------------------

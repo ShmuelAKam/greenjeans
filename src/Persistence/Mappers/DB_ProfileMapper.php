@@ -94,16 +94,19 @@ class DB_ProfileMapper extends DB_BaseMapper
      */
     public function save(API_Profile $profile): string
     {
-        if ($this->exists($profile->getId()))
+        return $this->runInTransaction(function () use ($profile): string
         {
-            $this->update($profile);
-        }
-        else
-        {
-            $this->create($profile, clear: false);
-        }
+            if ($this->exists($profile->getId()))
+            {
+                $this->update($profile);
+            }
+            else
+            {
+                $this->create($profile, clear: false);
+            }
 
-        return $profile->getID();
+            return $profile->getID();
+        });
     }
 
     /**
@@ -113,89 +116,92 @@ class DB_ProfileMapper extends DB_BaseMapper
      */
     protected function create(API_Profile $profile, bool $clear): void
     {
-        $profileID = $profile->getId();
-        $v         = $profile->makeParamArray(allFields: true, forDB: true);
-
-        // 1. Sub-object Creation
-
-        // Events.
-        $baptismId = $this->createEvent($v, 'baptism', $profileID);
-        $birthId   = $this->createEvent($v, 'birth', $profileID);
-        $burialId  = $this->createEvent($v, 'burial', $profileID);
-        $deathId   = $this->createEvent($v, 'death', $profileID);
-
-        $residenceId = null;
-        if (isset($v['current_residence']))
+        $this->runInTransaction(function () use ($profile, $clear): void
         {
-            $residence   = API_Location::newFromArray($v['current_residence']);
-            $residenceId = $this->locationMapper->create($residence, $profileID);
-        }
+            $profileID = $profile->getId();
+            $v         = $profile->makeParamArray(allFields: true, forDB: true);
 
-        $locationId = null;
-        if (isset($v['location']))
-        {
-            $location   = API_Location::newFromArray($v['location']);
-            $locationId = $this->locationMapper->create($location, $profileID);
-        }
+            // 1. Sub-object Creation
 
-        $mugshotId = null;
-        if (isset($v['mugshot_urls']))
-        {
-            $sizes     = API_PhotoImageSizeMap::newFromArray($v['mugshot_urls']);
-            $mugshotId = $this->sizeMapper->create($sizes);
-        }
+            // Events.
+            $baptismId = $this->createEvent($v, 'baptism', $profileID);
+            $birthId   = $this->createEvent($v, 'birth', $profileID);
+            $burialId  = $this->createEvent($v, 'burial', $profileID);
+            $deathId   = $this->createEvent($v, 'death', $profileID);
 
-        //----------------------------------------------------------------------
+            $residenceId = null;
+            if (isset($v['current_residence']))
+            {
+                $residence   = API_Location::newFromArray($v['current_residence']);
+                $residenceId = $this->locationMapper->create($residence, $profileID);
+            }
 
-        // 2. Primary Insert
-        $this->executeWithBinds($this->queryInsert, [
-            'id'          => $profileID,
-            'guid'        => $v['guid'] ?? null,
-            'name'        => $v['name'] ?? null,
-            'd_name'      => $v['display_name'] ?? null,
-            'f_name'      => $v['first_name'] ?? null,
-            'm_name'      => $v['middle_name'] ?? null,
-            'l_name'      => $v['last_name'] ?? null,
-            'maiden'      => $v['maiden_name'] ?? null,
-            'suffix'      => $v['suffix'] ?? null,
-            'gender'      => $v['gender'] ?? null,
-            'is_alive'    => isset($v['is_alive']) ? (int) $v['is_alive'] : 0,
-            'public'      => isset($v['public']) ? (int) $v['public'] : 0,
-            'claimed'     => isset($v['claimed']) ? (int) $v['claimed'] : 0,
-            'big_tree'    => isset($v['big_tree']) ? (int) $v['big_tree'] : 0,
-            'locked'      => isset($v['locked']) ? (int) $v['locked'] : 0,
-            'master'      => isset($v['master_profile']) ? (int) $v['master_profile'] : 0,
-            'merge_p'     => isset($v['merge_pending']) ? (int) $v['merge_pending'] : 0,
-            'occupation'  => $v['occupation'] ?? null,
-            'email'       => $v['email'] ?? null,
-            'get_email'   => isset($v['get_email']) ? (int) $v['get_email'] : 0,
-            'lang'        => $v['language'] ?? null,
-            'about'       => $v['about_me'] ?? null,
-            'cause'       => $v['cause_of_death'] ?? null,
-            'merge_n'     => $v['merge_note'] ?? null,
+            $locationId = null;
+            if (isset($v['location']))
+            {
+                $location   = API_Location::newFromArray($v['location']);
+                $locationId = $this->locationMapper->create($location, $profileID);
+            }
 
-            'birth_id'    => $birthId,
-            'death_id'    => $deathId,
-            'burial_id'   => $burialId,
-            'baptism_id'  => $baptismId,
-            'res_id'      => $residenceId,
-            'mug_id'      => $mugshotId,
-            'location_id' => $locationId,
+            $mugshotId = null;
+            if (isset($v['mugshot_urls']))
+            {
+                $sizes     = API_PhotoImageSizeMap::newFromArray($v['mugshot_urls']);
+                $mugshotId = $this->sizeMapper->create($sizes);
+            }
 
-            'created'     => $v['created_at'] ?? null,
-            'updated'     => $v['updated_at'] ?? null,
-            'doc_up'      => $v['documents_updated_at'] ?? null,
-            'photo_up'    => $v['photos_updated_at'] ?? null,
-            'video_up'    => $v['videos_updated_at'] ?? null,
-            'creator'     => $v['creator'] ?? null,
-            'curator'     => $v['curator'] ?? null,
-            'merged'      => $v['merged_into'] ?? null,
-            'nicknames'   => $v['nicknames'] ?? null
-        ]);
+            //----------------------------------------------------------------------
 
-        // 3. Save collections and list-tables of profile.
+            // 2. Primary Insert
+            $this->executeWithBinds($this->queryInsert, [
+                'id'          => $profileID,
+                'guid'        => $v['guid'] ?? null,
+                'name'        => $v['name'] ?? null,
+                'd_name'      => $v['display_name'] ?? null,
+                'f_name'      => $v['first_name'] ?? null,
+                'm_name'      => $v['middle_name'] ?? null,
+                'l_name'      => $v['last_name'] ?? null,
+                'maiden'      => $v['maiden_name'] ?? null,
+                'suffix'      => $v['suffix'] ?? null,
+                'gender'      => $v['gender'] ?? null,
+                'is_alive'    => isset($v['is_alive']) ? (int) $v['is_alive'] : 0,
+                'public'      => isset($v['public']) ? (int) $v['public'] : 0,
+                'claimed'     => isset($v['claimed']) ? (int) $v['claimed'] : 0,
+                'big_tree'    => isset($v['big_tree']) ? (int) $v['big_tree'] : 0,
+                'locked'      => isset($v['locked']) ? (int) $v['locked'] : 0,
+                'master'      => isset($v['master_profile']) ? (int) $v['master_profile'] : 0,
+                'merge_p'     => isset($v['merge_pending']) ? (int) $v['merge_pending'] : 0,
+                'occupation'  => $v['occupation'] ?? null,
+                'email'       => $v['email'] ?? null,
+                'get_email'   => isset($v['get_email']) ? (int) $v['get_email'] : 0,
+                'lang'        => $v['language'] ?? null,
+                'about'       => $v['about_me'] ?? null,
+                'cause'       => $v['cause_of_death'] ?? null,
+                'merge_n'     => $v['merge_note'] ?? null,
 
-        $this->saveCollections($profile, $v, clear: $clear);
+                'birth_id'    => $birthId,
+                'death_id'    => $deathId,
+                'burial_id'   => $burialId,
+                'baptism_id'  => $baptismId,
+                'res_id'      => $residenceId,
+                'mug_id'      => $mugshotId,
+                'location_id' => $locationId,
+
+                'created'     => $v['created_at'] ?? null,
+                'updated'     => $v['updated_at'] ?? null,
+                'doc_up'      => $v['documents_updated_at'] ?? null,
+                'photo_up'    => $v['photos_updated_at'] ?? null,
+                'video_up'    => $v['videos_updated_at'] ?? null,
+                'creator'     => $v['creator'] ?? null,
+                'curator'     => $v['curator'] ?? null,
+                'merged'      => $v['merged_into'] ?? null,
+                'nicknames'   => $v['nicknames'] ?? null
+            ]);
+
+            // 3. Save collections and list-tables of profile.
+
+            $this->saveCollections($profile, $v, clear: $clear);
+        });
     }
 
     /**
@@ -280,9 +286,12 @@ class DB_ProfileMapper extends DB_BaseMapper
      */
     protected function update(API_Profile $profile): void
     {
-        $this->delete($profile->getId());
+        $this->runInTransaction(function () use ($profile): void
+        {
+            $this->delete($profile->getId());
 
-        $this->create($profile, clear: true);
+            $this->create($profile, clear: true);
+        });
     }
 
     /**
@@ -291,11 +300,14 @@ class DB_ProfileMapper extends DB_BaseMapper
      */
     public function delete(string $profileID): void
     {
-        $this->cleanupSubIDs($profileID);
+        $this->runInTransaction(function () use ($profileID): void
+        {
+            $this->cleanupSubIDs($profileID);
 
-        $this->deleteById($profileID);
+            $this->deleteById($profileID);
 
-        $this->deleteCollections($profileID);
+            $this->deleteCollections($profileID);
+        });
     }
 
     //------------------------------------------------------

@@ -83,16 +83,19 @@ class DB_VideoMapper extends DB_BaseMapper
      */
     public function save(API_Video $video): string
     {
-        if ($this->exists($video->getId()))
+        return $this->runInTransaction(function () use ($video): string
         {
-            $this->update($video);
-        }
-        else
-        {
-            $this->create($video);
-        }
+            if ($this->exists($video->getId()))
+            {
+                $this->update($video);
+            }
+            else
+            {
+                $this->create($video);
+            }
 
-        return $video->getID();
+            return $video->getID();
+        });
     }
 
     /**
@@ -101,28 +104,31 @@ class DB_VideoMapper extends DB_BaseMapper
      */
     protected function create(API_Video $video): void
     {
-        $videoID = $video->getId();
+        $this->runInTransaction(function () use ($video): void
+        {
+            $videoID = $video->getId();
 
-        $dateId     = $video->getDate() ? $this->dateMapper->create($video->getDate(), $videoID) : null;
-        $locationId = $video->getLocation() ? $this->locationMapper->create($video->getLocation(), $videoID) : null;
-        $sizeMapId  = $video->getSizes() ? $this->sizeMapper->create($video->getSizes()) : null;
+            $dateId     = $video->getDate() ? $this->dateMapper->create($video->getDate(), $videoID) : null;
+            $locationId = $video->getLocation() ? $this->locationMapper->create($video->getLocation(), $videoID) : null;
+            $sizeMapId  = $video->getSizes() ? $this->sizeMapper->create($video->getSizes()) : null;
 
-        $this->executeWithBinds($this->queryInsert, [
-            'id'          => $videoID,
-            'title'       => $video->getTitle(),
-            'desc'        => $video->getDescription(),
-            'attr'        => $video->getAttribution(),
-            'ctype'       => $video->getContentType(),
-            'guid'        => $video->getGuid(),
-            'url'         => $video->getUrl(),
-            'created_at'  => $video->getCreatedAt(),
-            'updated_at'  => $video->getUpdatedAt(),
-            'date_id'     => $dateId,
-            'loc_id'      => $locationId,
-            'size_id'     => $sizeMapId
-        ]);
+            $this->executeWithBinds($this->queryInsert, [
+                'id'          => $videoID,
+                'title'       => $video->getTitle(),
+                'desc'        => $video->getDescription(),
+                'attr'        => $video->getAttribution(),
+                'ctype'       => $video->getContentType(),
+                'guid'        => $video->getGuid(),
+                'url'         => $video->getUrl(),
+                'created_at'  => $video->getCreatedAt(),
+                'updated_at'  => $video->getUpdatedAt(),
+                'date_id'     => $dateId,
+                'loc_id'      => $locationId,
+                'size_id'     => $sizeMapId
+            ]);
 
-        $this->saveCollections($video, clear: false);
+            $this->saveCollections($video, clear: false);
+        });
     }
 
     /**
@@ -191,33 +197,36 @@ class DB_VideoMapper extends DB_BaseMapper
      */
     protected function update(API_Video $video): void
     {
-        $videoID = $video->getId();
+        $this->runInTransaction(function () use ($video): void
+        {
+            $videoID = $video->getId();
 
-        // 1. Clean up old sub-objects upfront
-        $this->cleanupSubIDs($videoID);
+            // 1. Clean up old sub-objects upfront
+            $this->cleanupSubIDs($videoID);
 
-        // 2. Create replacement sub-objects
-        $dateId     = $video->getDate() ? $this->dateMapper->create($video->getDate(), $videoID) : null;
-        $locationId = $video->getLocation() ? $this->locationMapper->create($video->getLocation(), $videoID) : null;
-        $sizeMapId  = $video->getSizes() ? $this->sizeMapper->create($video->getSizes()) : null;
+            // 2. Create replacement sub-objects
+            $dateId     = $video->getDate() ? $this->dateMapper->create($video->getDate(), $videoID) : null;
+            $locationId = $video->getLocation() ? $this->locationMapper->create($video->getLocation(), $videoID) : null;
+            $sizeMapId  = $video->getSizes() ? $this->sizeMapper->create($video->getSizes()) : null;
 
-        // 3. Update parent record
-        $this->executeWithBinds($this->queryUpdate, [
-            'title'       => $video->getTitle(),
-            'desc'        => $video->getDescription(),
-            'attr'        => $video->getAttribution(),
-            'ctype'       => $video->getContentType(),
-            'guid'        => $video->getGuid(),
-            'url'         => $video->getUrl(),
-            'created_at'  => $video->getCreatedAt(),
-            'updated_at'  => $video->getUpdatedAt(),
-            'date_id'     => $dateId,
-            'loc_id'      => $locationId,
-            'size_id'     => $sizeMapId,
-            'id'          => $videoID
-        ]);
+            // 3. Update parent record
+            $this->executeWithBinds($this->queryUpdate, [
+                'title'       => $video->getTitle(),
+                'desc'        => $video->getDescription(),
+                'attr'        => $video->getAttribution(),
+                'ctype'       => $video->getContentType(),
+                'guid'        => $video->getGuid(),
+                'url'         => $video->getUrl(),
+                'created_at'  => $video->getCreatedAt(),
+                'updated_at'  => $video->getUpdatedAt(),
+                'date_id'     => $dateId,
+                'loc_id'      => $locationId,
+                'size_id'     => $sizeMapId,
+                'id'          => $videoID
+            ]);
 
-        $this->saveCollections($video, clear: true);
+            $this->saveCollections($video, clear: true);
+        });
     }
 
     /**
@@ -226,13 +235,16 @@ class DB_VideoMapper extends DB_BaseMapper
      */
     public function delete(string $videoID): void
     {
-        $this->cleanupSubIDs($videoID);
+        $this->runInTransaction(function () use ($videoID): void
+        {
+            $this->cleanupSubIDs($videoID);
 
-        $this->deleteById($videoID);
+            $this->deleteById($videoID);
 
-        $this->tagMapper->deleteAll($videoID);
+            $this->tagMapper->deleteAll($videoID);
 
-        $this->commentMapper->deleteAll($videoID);
+            $this->commentMapper->deleteAll($videoID);
+        });
     }
 
     //------------------------------------------------------

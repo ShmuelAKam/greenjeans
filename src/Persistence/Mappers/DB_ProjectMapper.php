@@ -59,16 +59,19 @@ class DB_ProjectMapper extends DB_BaseMapper
      */
     public function save(API_Project $project, bool $fullSave): string
     {
-        if ($this->exists($project->getID()))
+        return $this->runInTransaction(function () use ($project, $fullSave): string
         {
-            $this->update($project, $fullSave);
-        }
-        else
-        {
-            $this->create($project, $fullSave);
-        }
+            if ($this->exists($project->getID()))
+            {
+                $this->update($project, $fullSave);
+            }
+            else
+            {
+                $this->create($project, $fullSave);
+            }
 
-        return $project->getID();
+            return $project->getID();
+        });
     }
 
     /**
@@ -78,16 +81,19 @@ class DB_ProjectMapper extends DB_BaseMapper
      */
     protected function create(API_Project $project, bool $fullSave): void
     {
-        $this->executeWithBinds($this->queryInsert, [
-            'id'      => $project->getID(),
-            'name'    => $project->getName(),
-            'desc'    => $project->getDescription(),
-            'created' => $project->getCreatedAt(),
-            'updated' => $project->getUpdatedAt(),
-            'url'     => $project->getURL()
-        ]);
+        $this->runInTransaction(function () use ($project, $fullSave): void
+        {
+            $this->executeWithBinds($this->queryInsert, [
+                'id'      => $project->getID(),
+                'name'    => $project->getName(),
+                'desc'    => $project->getDescription(),
+                'created' => $project->getCreatedAt(),
+                'updated' => $project->getUpdatedAt(),
+                'url'     => $project->getURL()
+            ]);
 
-        $this->saveCollections($project, $fullSave);
+            $this->saveCollections($project, $fullSave);
+        });
     }
 
     /**
@@ -147,16 +153,19 @@ class DB_ProjectMapper extends DB_BaseMapper
      */
     protected function update(API_Project $project, bool $fullSave): void
     {
-        $this->executeWithBinds($this->queryUpdate, [
-            'name'    => $project->getName(),
-            'desc'    => $project->getDescription(),
-            'created' => $project->getCreatedAt(),
-            'updated' => $project->getUpdatedAt(),
-            'url'     => $project->getURL(),
-            'id'      => $project->getID()
-        ]);
+        $this->runInTransaction(function () use ($project, $fullSave): void
+        {
+            $this->executeWithBinds($this->queryUpdate, [
+                'name'    => $project->getName(),
+                'desc'    => $project->getDescription(),
+                'created' => $project->getCreatedAt(),
+                'updated' => $project->getUpdatedAt(),
+                'url'     => $project->getURL(),
+                'id'      => $project->getID()
+            ]);
 
-        $this->saveCollections($project, $fullSave);
+            $this->saveCollections($project, $fullSave);
+        });
     }
 
     /**
@@ -165,9 +174,12 @@ class DB_ProjectMapper extends DB_BaseMapper
      */
     public function delete(string $projectID): void
     {
-        $this->deleteById($projectID);
+        $this->runInTransaction(function () use ($projectID): void
+        {
+            $this->deleteById($projectID);
 
-        $this->deleteCollections($projectID);
+            $this->deleteCollections($projectID);
+        });
     }
 
     //------------------------------------------------------

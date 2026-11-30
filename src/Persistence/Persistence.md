@@ -37,15 +37,13 @@ ShmuelAKam\Greenjeans\Persistence\
 
 ## 2. Primary Entity Mappers (`ShmuelAKam\Greenjeans\Persistence\Mappers`)
 
-Mappers in the root `Mappers` namespace correspond directly to top-level `Api` domain entities (with the sole exception of `DB_RelationMapper`, which promotes `Api\Data\API_Relation` edges to a top-level mapper alongside profiles and unions). Rather than instantiating these directly, callers retrieve them via `\$persistor->getMapper(...)`:
+Mappers in the root `Mappers` namespace correspond directly to top-level `Api` domain entities. Rather than instantiating these directly, callers retrieve them via `\$persistor->getMapper(...)`:
 
 ### Core Genealogical & Account Mappers
 
 - **`DB_ProfileMapper`**    — Maps `API_Profile` records in `geni_profiles` and localized strings in `geni_profile_details`. Uses a sub-object replacement pattern on update, delegates foreign-keyed sub-objects (`birth`, `death`, `burial`, `baptism`, `current_residence`, `location`, `mugshot_urls`) and child collections (`events`, `names`, `phone_numbers`) to `Mappers\Data`, and persists association lists (`managers`, `requested_merges`, `unions`, `projects`, plus `documents`/`photos`/`videos` when loaded) via `DB_LinkTableMapper`.
 
 - **`DB_ProjectMapper`**    — Maps `API_Project` records along with collaborator, follower, and member profile link tables.
-
-- **`DB_RelationMapper`**   — Maps relationship edge records and modifiers (`API_Relation`) connecting profiles and unions.
 
 - **`DB_RevisionMapper`**   — Maps `API_Revision` edit/audit history entries.
 
@@ -91,17 +89,19 @@ Specialized mappers responsible for persisting and hydrating passive `Api\Data` 
 
 ### Genealogical & Contact Sub-Object Mappers
 
-- **`DB_NameMapper`**       — Persists and hydrates localized `API_Name` records attached to a profile.
-
-- **`DB_EventMapper`**      — Persists and hydrates `API_Event` life events (`birth`, `death`, `baptism`, `burial`, `marriage`, `divorce`), coordinating nested `DB_DateMapper` and `DB_LocationMapper` calls.
+- **`DB_CommentMapper`**    — Persists and hydrates `API_Comment` records attached to profiles, projects, or media.
 
 - **`DB_DateMapper`**       — Persists and hydrates sparse `API_Date` structures (including `circa` flags and `before`/`after`/`between` range bounds).
 
+- **`DB_EventMapper`**      — Persists and hydrates `API_Event` life events (`birth`, `death`, `baptism`, `burial`, `marriage`, `divorce`), coordinating nested `DB_DateMapper` and `DB_LocationMapper` calls.
+
 - **`DB_LocationMapper`**   — Persists and hydrates structured `API_Location` geographic records.
+
+- **`DB_NameMapper`**       — Persists and hydrates localized `API_Name` records attached to a profile.
 
 - **`DB_PhoneNumberMapper`**— Persists and hydrates `API_PhoneNumber` contact records attached to profiles.
 
-- **`DB_CommentMapper`**    — Persists and hydrates `API_Comment` records attached to profiles, projects, or media.
+- **`DB_RelationMapper`**   — Maps relationship edge records and modifiers (`API_Relation`) connecting profiles and unions.
 
 - **`DB_TagMapper`**        — Persists and hydrates media tag associations linking profiles to photos, documents, or videos.
 

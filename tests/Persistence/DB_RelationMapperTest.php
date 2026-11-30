@@ -3,7 +3,7 @@
 namespace ShmuelAKam\Greenjeans\Tests\Persistence;
 
 use ShmuelAKam\Greenjeans\Api\Data\API_Relation;
-use ShmuelAKam\Greenjeans\Persistence\Mappers\DB_RelationMapper;
+use ShmuelAKam\Greenjeans\Persistence\Mappers\Data\DB_RelationMapper;
 use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperBase;
 use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperRelations;
 

@@ -121,15 +121,6 @@ class DB_MapperFactory
         $shortName = array_pop($parts);
         $cleanName = str_starts_with($shortName, 'API_') ? substr($shortName, 4) : $shortName;
 
-        // Special case: API_Relation lives in Api\Data, but DB_RelationMapper
-        // sits in root Mappers\
-        // TODO why?
-
-        if ($cleanName === 'Relation' && end($parts) === 'Data')
-        {
-            array_pop($parts);
-        }
-
         $parts[]     = 'DB_' . $cleanName . 'Mapper';
         $mapperClass = implode('\\', $parts);
 

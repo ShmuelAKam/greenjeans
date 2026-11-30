@@ -93,7 +93,7 @@ Responsible for mapping API domain objects and PODOs to relational database tabl
   Entry point for storage operations. Contains **`DB_Persistor`** (the primary session coordinator and mapper registry accessed via `getMapper()`), **`DB_RunMapper`** (tracks `run_id` unit-of-work sessions and execution telemetry), the internal **`DB_MapperFactory`** (wrapped by `DB_Persistor`), and **`DB_CleanupManager`** (purges old synchronization runs via `ON DELETE CASCADE`).
 
 - **`ShmuelAKam\Greenjeans\Persistence\Mappers`**
-  High-level mappers responsible for persisting composite domain objects from `ShmuelAKam\Greenjeans\Api` (plus `DB_RelationMapper` for relationship edges).
+  High-level mappers responsible for persisting composite domain objects from `ShmuelAKam\Greenjeans\Api`.
 
 - **`ShmuelAKam\Greenjeans\Persistence\Mappers\Core`**
   Foundational database abstractions, including the base mapper class (`DB_BaseMapper`) and specialized handlers for many-to-many link/junction tables (`DB_LinkTableMapper`).

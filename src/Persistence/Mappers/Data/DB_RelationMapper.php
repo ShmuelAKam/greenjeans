@@ -1,6 +1,6 @@
 <?php
 
-namespace ShmuelAKam\Greenjeans\Persistence\Mappers;
+namespace ShmuelAKam\Greenjeans\Persistence\Mappers\Data;
 
 use PDO;
 use ShmuelAKam\Greenjeans\Api\Data\API_Relation;

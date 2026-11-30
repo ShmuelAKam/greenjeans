@@ -142,7 +142,8 @@ function initializeSQLiteSchema(PDO $pdo): void
 /**
  * This code runs after ALL tests and any coverage generation
  */
-register_shutdown_function(function () {
+register_shutdown_function(function ()
+{
     $totalRunTime = time() - $GLOBALS['startRunTime'];
     echo "Total run time: {$totalRunTime} seconds (" . ($totalRunTime / 60) . " minutes)\r\n";
 });

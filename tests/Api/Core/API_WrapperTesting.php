@@ -103,7 +103,8 @@ abstract class API_WrapperTesting extends API_Wrapper
             unset($sigParams['created_at'], $sigParams['updated_at'], $sigParams['timestamp']);
 
             // 2. Structural Masking: Keep the Keys, Kill the Values
-            array_walk_recursive($sigParams, function (&$value) {
+            array_walk_recursive($sigParams, function (&$value)
+            {
                 $value = 'MOCKED_VALUE';
             });
 

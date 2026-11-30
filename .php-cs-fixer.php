@@ -33,11 +33,11 @@ return (new Config())
             'position' => 'next_line', // puts 'else', 'catch', etc. on a fresh line
         ],
         'braces_position' => [
-            'control_structures_opening_brace' => 'next_line_unless_newline_at_signature_end',
-            'functions_opening_brace'          => 'next_line_unless_newline_at_signature_end',
-            'classes_opening_brace'            => 'next_line_unless_newline_at_signature_end',
-            'anonymous_classes_opening_brace'  => 'next_line_unless_newline_at_signature_end',
-            'anonymous_functions_opening_brace' => 'same_line',
+            'control_structures_opening_brace'  => 'next_line_unless_newline_at_signature_end',
+            'functions_opening_brace'           => 'next_line_unless_newline_at_signature_end',
+            'classes_opening_brace'             => 'next_line_unless_newline_at_signature_end',
+            'anonymous_classes_opening_brace'   => 'next_line_unless_newline_at_signature_end',
+            'anonymous_functions_opening_brace' => 'next_line_unless_newline_at_signature_end',
         ],
 
         // 2. ARRAY PRESERVATION (Protects Data Providers & Matrix Constants)

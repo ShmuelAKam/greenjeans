@@ -200,7 +200,8 @@ class API_Event
      */
     public static function sortChronologically(array &$events): void
     {
-        usort($events, function (API_Event $a, API_Event $b) {
+        usort($events, function (API_Event $a, API_Event $b)
+        {
             return strcmp($a->getSortKey(), $b->getSortKey());
         });
     }

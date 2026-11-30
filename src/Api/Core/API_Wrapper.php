@@ -425,7 +425,8 @@ abstract class API_Wrapper
          * Bind the specific local instance to the error handler.
          * This bypasses the Global Singleton (Recorder).
          */
-        set_error_handler(function (int $errno, string $errstr) {
+        set_error_handler(function (int $errno, string $errstr)
+        {
             return self::handleWarning($errno, $errstr, $this);
         }, E_WARNING);
 

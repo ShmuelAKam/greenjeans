@@ -158,7 +158,8 @@ function verifyMockers(): void
 /**
  * This code runs after ALL tests and any coverage generation
  */
-register_shutdown_function(function () {
+register_shutdown_function(function ()
+{
     $documentFactory = FactoryBase::getFactory(API_Document::class);
     $photoFactory    = FactoryBase::getFactory(API_Photo::class);
     $profileFactory  = FactoryBase::getFactory(API_Profile::class);

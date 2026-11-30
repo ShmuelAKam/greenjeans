@@ -34,7 +34,6 @@ class DB_PhotoMapper extends DB_BaseMapper
     {
         parent::__construct($pdo, $run_id, 'geni_photos', 'photo_id');
 
-
         $this->commentMapper  = $this->getMapper(DB_CommentMapper::class);
         $this->dateMapper     = $this->getMapper(DB_DateMapper::class);
         $this->locationMapper = $this->getMapper(DB_LocationMapper::class);
@@ -60,8 +59,9 @@ class DB_PhotoMapper extends DB_BaseMapper
         //----------------------------------------
         // Select IDs of sub-objects.
 
-        $sql
-        = $sql = "SELECT date_id, location_id, size_id FROM geni_photos WHERE photo_id = :photo_id AND run_id = :run_id";
+        $sql = "SELECT date_id, location_id, size_id
+                FROM geni_photos
+                WHERE photo_id = :photo_id AND run_id = :run_id";
 
         $this->querySelectIDs = $pdo->prepare($sql);
         $this->querySelectIDs->bindValue(':run_id', $run_id, PDO::PARAM_INT);
@@ -79,19 +79,24 @@ class DB_PhotoMapper extends DB_BaseMapper
         $this->queryUpdate->bindValue(':run_id', $run_id, PDO::PARAM_INT);
     }
 
+    //------------------------------------------------------
+
     /**
      * SAVE: Entry point for persistence.
      */
     public function save(API_Photo $photo): string
     {
-        if ($this->exists($photo->getId()))
+        $this->runInTransaction(function () use ($photo): void
         {
-            $this->update($photo);
-        }
-        else
-        {
-            $this->create($photo);
-        }
+            if ($this->exists($photo->getId()))
+            {
+                $this->update($photo);
+            }
+            else
+            {
+                $this->create($photo);
+            }
+        });
 
         return $photo->getID();
     }
@@ -101,36 +106,39 @@ class DB_PhotoMapper extends DB_BaseMapper
      */
     protected function create(API_Photo $photo): void
     {
-        $photoID = $photo->getId();
+        $this->runInTransaction(function () use ($photo): void
+        {
+            $photoID = $photo->getId();
 
-        $dateId     = $photo->getDate() ? $this->dateMapper->create($photo->getDate(), $photoID) : null;
-        $locationId = $photo->getLocation() ? $this->locationMapper->create($photo->getLocation(), $photoID) : null;
-        $sizeMapId  = $photo->getSizes() ? $this->sizeMapper->create($photo->getSizes()) : null;
+            $dateId     = $photo->getDate() ? $this->dateMapper->create($photo->getDate(), $photoID) : null;
+            $locationId = $photo->getLocation() ? $this->locationMapper->create($photo->getLocation(), $photoID) : null;
+            $sizeMapId  = $photo->getSizes() ? $this->sizeMapper->create($photo->getSizes()) : null;
 
-        $this->executeWithBinds($this->queryInsert, [
-            'id'          => $photoID,
-            'album'       => $photo->getAlbumId(),
-            'title'       => $photo->getTitle(),
-            'desc'        => $photo->getDescription(),
-            'attr'        => $photo->getAttribution(),
-            'ctype'       => $photo->getContentType(),
-            'guid'        => $photo->getGuid(),
-            'url'         => $photo->getUrl(),
-            'created_at'  => $photo->getCreatedAt(),
-            'updated_at'  => $photo->getUpdatedAt(),
-            'date_id'     => $dateId,
-            'loc_id'      => $locationId,
-            'size_id'     => $sizeMapId
-        ]);
+            $this->executeWithBinds($this->queryInsert, [
+                'id'          => $photoID,
+                'album'       => $photo->getAlbumId(),
+                'title'       => $photo->getTitle(),
+                'desc'        => $photo->getDescription(),
+                'attr'        => $photo->getAttribution(),
+                'ctype'       => $photo->getContentType(),
+                'guid'        => $photo->getGuid(),
+                'url'         => $photo->getUrl(),
+                'created_at'  => $photo->getCreatedAt(),
+                'updated_at'  => $photo->getUpdatedAt(),
+                'date_id'     => $dateId,
+                'loc_id'      => $locationId,
+                'size_id'     => $sizeMapId,
+            ]);
 
-        $this->saveCollections($photo, clear: false);
+            $this->saveCollections($photo);
+        });
     }
 
     /**
      * READ a photo from DB.
      * @param string $photoID
      * @param bool   $fullRead When true also read comments and tags.
-     * @return API_Photo|NULL
+     * @return API_Photo|null
      */
     public function read(string $photoID, bool $fullRead): ?API_Photo
     {
@@ -194,34 +202,37 @@ class DB_PhotoMapper extends DB_BaseMapper
      */
     protected function update(API_Photo $photo): void
     {
-        $photoID = $photo->getId();
+        $this->runInTransaction(function () use ($photo): void
+        {
+            $photoID = $photo->getId();
 
-        // 1. Wipe previous sub-objects first
-        $this->cleanupSubIDs($photoID);
+            // 1. Wipe previous sub-objects first
+            $this->cleanupSubIDs($photoID);
 
-        // 2. Create new sub-objects
-        $dateId     = $photo->getDate() ? $this->dateMapper->create($photo->getDate(), $photoID) : null;
-        $locationId = $photo->getLocation() ? $this->locationMapper->create($photo->getLocation(), $photoID) : null;
-        $sizeMapId  = $photo->getSizes() ? $this->sizeMapper->create($photo->getSizes()) : null;
+            // 2. Create new sub-objects
+            $dateId     = $photo->getDate() ? $this->dateMapper->create($photo->getDate(), $photoID) : null;
+            $locationId = $photo->getLocation() ? $this->locationMapper->create($photo->getLocation(), $photoID) : null;
+            $sizeMapId  = $photo->getSizes() ? $this->sizeMapper->create($photo->getSizes()) : null;
 
-        // 3. Update parent
-        $this->executeWithBinds($this->queryUpdate, [
-            'album'       => $photo->getAlbumId(),
-            'title'       => $photo->getTitle(),
-            'desc'        => $photo->getDescription(),
-            'attr'        => $photo->getAttribution(),
-            'ctype'       => $photo->getContentType(),
-            'guid'        => $photo->getGuid(),
-            'url'         => $photo->getUrl(),
-            'created_at'  => $photo->getCreatedAt(),
-            'updated_at'  => $photo->getUpdatedAt(),
-            'date_id'     => $dateId,
-            'loc_id'      => $locationId,
-            'size_id'     => $sizeMapId,
-            'id'          => $photoID
-        ]);
+            // 3. Update parent
+            $this->executeWithBinds($this->queryUpdate, [
+                'album'      => $photo->getAlbumId(),
+                'title'      => $photo->getTitle(),
+                'desc'       => $photo->getDescription(),
+                'attr'       => $photo->getAttribution(),
+                'ctype'      => $photo->getContentType(),
+                'guid'       => $photo->getGuid(),
+                'url'        => $photo->getUrl(),
+                'created_at' => $photo->getCreatedAt(),
+                'updated_at' => $photo->getUpdatedAt(),
+                'date_id'    => $dateId,
+                'loc_id'     => $locationId,
+                'size_id'    => $sizeMapId,
+                'id'         => $photoID,
+            ]);
 
-        $this->saveCollections($photo, clear: true);
+            $this->saveCollections($photo);
+        });
     }
 
     /**
@@ -229,13 +240,29 @@ class DB_PhotoMapper extends DB_BaseMapper
      */
     public function delete(string $photoID): void
     {
-        $this->cleanupSubIDs($photoID);
+        $this->runInTransaction(function () use ($photoID): void
+        {
+            $this->cleanupSubIDs($photoID);
 
-        $this->deleteById($photoID);
+            $this->deleteById($photoID);
 
-        $this->tagMapper->deleteAll($photoID);
+            $this->tagMapper->deleteAll($photoID);
 
-        $this->commentMapper->deleteAll($photoID);
+            $this->commentMapper->deleteAll($photoID);
+        });
+    }
+
+    //------------------------------------------------------
+
+    /**
+     * Return IDs of all photos in album.
+     *
+     * @param string $albumID
+     * @return array<string>
+     */
+    public function getPhotoIDs(string $albumID): array
+    {
+        return $this->readColBy('album_id', $albumID, 'photo_id', 'created_at');
     }
 
     //------------------------------------------------------
@@ -243,14 +270,14 @@ class DB_PhotoMapper extends DB_BaseMapper
     /**
      * Collection Delegation: Tags and Comments.
      */
-    private function saveCollections(API_Photo $photo, bool $clear): void
+    private function saveCollections(API_Photo $photo): void
     {
         $photoID = $photo->getId();
 
         // Tags (Profile IDs)
         if ($photo->isLoaded('tags') || $photo->isLoaded('tag-IDs'))
         {
-            /** @var array<int, string>|array<string, TRUE> $tagArray */
+            /** @var array<int, string>|array<string, true> $tagArray */
             $tagArray = $photo->getTags()->getList();
 
             $this->tagMapper->createAll($tagArray, $photoID);
@@ -289,54 +316,5 @@ class DB_PhotoMapper extends DB_BaseMapper
         {
             $this->sizeMapper->delete((int) $row['size_id']);
         }
-    }
-
-    //------------------------------------------------------
-    // Functions to bulk handle photos belonging to photo-album..
-
-    /**
-     * Save array of photos belonging to album.
-     * @param array <API_Photo> $photos
-     * @param string      $albumID
-     */
-    public function createAll(array  $photos, string $albumID): void
-    {
-        $this->deleteAll($albumID);
-
-        foreach ($photos as $photo)
-        {
-            $this->create($photo);
-        }
-    }
-
-    /**
-     * Read all photos belonging to album.
-     * @param  string $albumID
-     * @return array <API_Photo> objects (or empty).
-     *
-     * TODO this function won't work, because it skips some steps that can be
-     *      seen in the regular read function. Move processing code from 'read'
-     *      into new function, and also call in loop here.
-     */
-    public function readAll(string $albumID): array
-    {
-        $allPhotoRows = parent::readAllBy('album_id', $albumID, 'created_at');
-
-        $photoArray = [];
-        foreach ($allPhotoRows as $row)
-        {
-            $photoArray [] = API_Photo::newFromArray($row);
-        }
-
-        return $photoArray;
-    }
-
-    /**
-     * Delete all photos belonging to object.
-     * @param string $albumID
-     */
-    public function deleteAll(string $albumID): void
-    {
-        $this->deleteBy('album_id', $albumID);
     }
 }

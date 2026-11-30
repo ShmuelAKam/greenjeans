@@ -279,33 +279,6 @@ class DB_PhotoMapperTest extends DB_MapperTestBase
     // =====================================================
     // Album Batch & Lifecycle Tests
 
-    /**
-     * Verifies createAll(), readAll(), and deleteAll() album scoping.
-     */
-    public function testAlbumCollectionBatchLifecycle(): void
-    {
-        /** @var FactoryMapperPhotos $photoMapFactory */
-        $photoMapFactory = FactoryMapperBase::getFactory(API_Photo::class);
-
-        $albumID = 'album-uuid-101';
-
-        // 1. Create 3 photos for the album
-
-        $photos = $photoMapFactory->makePhotoList($albumID, count: 3);
-
-        $this->mapper->createAll($photos, $albumID);
-
-        $retrieved = $this->mapper->readAll($albumID);
-        $this->assertCount(3, $retrieved);
-
-        // 2. Re-run createAll with 2 new photos and clear: true
-
-        $newPhotos = $photoMapFactory->makePhotoList($albumID, count: 2);
-        $this->mapper->createAll($newPhotos, $albumID);
-
-        $retrievedAfterClear = $this->mapper->readAll($albumID);
-        $this->assertCount(2, $retrievedAfterClear);
-    }
 
     // =====================================================
     // Collection Hydration & Link Table Tests

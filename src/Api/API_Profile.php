@@ -73,67 +73,76 @@ class API_Profile extends API_Base
      * as those used for the API field names. The exceptions are the lists of
      * objects - projects, documents, photos and videos, who have specific data
      * members.
-     * @var array<string, mixed>
+     * @var array<string, mixed>:
      *
-     * 'about_me'             - Profile's about me section (cf. detail_strings) (must be requested)
-     * 'baptism'              - Profile's baptism event info
-     * 'big_tree'             - TRUE if the profile is attached to the big tree
-     * 'birth'                - Profile's birth event info
-     * 'block_exists'         - Indicates whether the profile is blocked
-     * 'burial'               - Profile's burial event info
-     * 'cause_of_death'       - Profile's death cause
-     * 'claimed'              - TRUE if the profile is claimed by a user
-     * 'created_at'           - Timestamp of when the profile was created
-     * 'created_by'           - URL (or id) of the profile who added this profile to the tree
-     * 'creator'              - URL (or id) of the user who added this profile to the tree
-     * 'curator'              - Profile's curator's url (or id)
-     * 'current_residence'    - Profile's current address
-     * 'death'                - Profile's death event info
-     * 'detail_strings'       - Nested maps of locales to details fields (eg. about me) to values
-     *                          (must be requested)
-     * 'display_name'         - Profile's display name
-     * 'documents_updated_at' - Timestamp of the last document updated/added to the profile.
-     *                          Will not be returned if no documents exist.
-     * 'email'                - Profile's email address
-     * 'events'               - Array of API_Event. Events associated with this profile (must be requested)
-     * 'first_name'           - Profile's first name
-     * 'gender'               - Profile's gender
-     * 'get_email'            - Indicates whether the profile can receive email
-     * 'guid'                 - Profile's globally unique identifier
-     * 'id'                   - Profile's node id
-     * 'is_alive'             - TRUE if the profile is living
-     * 'language'             - Profile's language
-     * 'last_name'            - Profile's last name
-     * 'locked'               - TRUE if the profile has been locked down by a curator
-     * 'maiden_name'          - Profile's maiden name
-     * 'managers'             - Array of strings. URLs (or ids) of profile(s) currently managing this profile
-     * 'master_profile'       - Indicates whether the profile is a master profile
-     * 'merge_note'           - XXX or string. Note explaining the profile's merge status
-     * 'merge_pending'        - Indicates whether the profile has a pending merge
-     * 'merged_into'          - URL (or id) of the profile this profile is currently merged into
-     * 'middle_name'          - Profile's middle name
-     * 'mugshot_urls'         - All sizes of the profile's main photo
-     * 'name'                 - Profile's name as it appears on the site to the current user
-     * 'names'                - Nested maps of locales to API_Name.
+     * 'about_me'             - string.    Profile's about me section (cf. detail_strings).
+     *                                     Must be requested.
+     * 'baptism'              - API_Event. Profile's baptism event info.
+     * 'big_tree'             - bool.      TRUE if the profile is attached to the big tree.
+     * 'birth'                - API_Event. Profile's birth event info.
+     * 'block_exists'         - bool.      Indicates whether the profile is blocked.
+     * 'burial'               - API_Event. Profile's burial event info.
+     * 'cause_of_death'       - string.    Profile's death cause.
+     * 'claimed'              - bool.      TRUE if the profile is claimed by a user.
+     * 'created_at'           - int.       Timestamp of when the profile was created.
+     * 'created_by'           - string.    URL (or id) of the profile who added this
+     *                                     profile to the tree.
+     * 'creator'              - string.    URL (or id) of the user who added this
+     *                                     profile to the tree.
+     * 'curator'              - string.    Profile's curator's url (or id).
+     * 'current_residence'    - API_Location. Profile's current address
+     * 'death'                - API_Event. Profile's death event info
+     * 'detail_strings'       - string.    Nested maps of locales to details fields (e.g.
+     *                                     about me) to values. Must be requested.
+     * 'display_name'         - string.    Profile's display name
+     * 'documents_updated_at' - int.       Timestamp of the last document updated /added
+     *                                     to the profile. Will not be returned if
+     *                                     no documents exist.
+     * 'email'                - string.    Profile's email address
+     * 'events'               - API_Event. Array. Events associated with this profile.
+     *                                     Must be requested.
+     * 'first_name'           - string.    Profile's first name.
+     * 'gender'               - API_Gender. Profile's gender.
+     * 'get_email'            - bool.      Indicates whether the profile can receive email.
+     * 'guid'                 - string.    Profile's globally unique identifier.
+     * 'id'                   - string.    Profile's node id.
+     * 'is_alive'             - bool.      TRUE if the profile is living.
+     * 'language'             - string.    Profile's language
+     * 'last_name'            - string.    Profile's last name
+     * 'locked'               - bool.      TRUE if the profile has been locked down
+     *                                     by a curator.
+     * 'maiden_name'          - string.    Profile's maiden name.
+     * 'managers'             - string.    Array. URLs (or ids) of profile(s) currently
+     *                                     managing this profile.
+     * 'master_profile'       - bool.      Indicates whether the profile is a master profile.
+     * 'merge_note'           - XXX or string. Note explaining the profile's merge status.
+     * 'merge_pending'        - bool.      Indicates whether the profile has a pending merge.
+     * 'merged_into'          - string.    URL (or id) of the profile this profile is
+     *                                     currently merged into.
+     * 'middle_name'          - string.    Profile's middle name.
+     * 'mugshot_urls'         - API_PhotoImageSizeMap. All sizes of the profile's main photo.
+     * 'name'                 - string.    Profile's name as it appears on the site
+     *                                     to the current USER.
+     * 'names'                - API_Name - Nested maps of locales.
      *                          Example: {"de": {"last_name": "Smith"}}
-     * 'nicknames'            - Array of strings. Also known as (AKA). Returned as an array, but
-     *                          can be set as a comma delimited list.
-     * 'occupation'           - Profile's occupation
-     * 'phone_numbers'        - Array of PhoneNumbers. Profile's phone numbers
-     * 'photos_updated_at'    - Timestamp of the last photo updated/added to the profile. Will not
-     *                          be returned if no photos exist.
-     * 'premium_start_date'   - Date when the profile became a pro user
-     * 'profile_url'          - URL to access profile in a browser
-     * 'public'               - TRUE if the profile is public
-     * 'relationship'         - Profile's relationship to the current user (if any)
-     * 'requested_merges'     - Array of strings URLs (or ids) of the profile(s) requested to be merged
-     *                          into this one
-     * 'suffix'               - Profile's suffix
-     * 'unions'               - Array of strings - URLs to unions
-     * 'updated_at'           - Timestamp of when the profile was last updated
-     * 'url'                  - URL to access profile through the API
-     * 'videos_updated_at'    - Timestamp of the last video updated/added to the profile. Will not
-     *                          be returned if no videos exist.
+     * 'nicknames'            - string.    Array. Also known as (AKA). Returned as an
+     *                                     array, but can be set as a comma delimited list.
+     * 'occupation'           - string.    Profile's occupation
+     * 'phone_numbers'        - API_PhoneNumber. Array. Profile's phone numbers.
+     * 'photos_updated_at'    - int.       Timestamp of the last photo updated/added to the
+     *                                     profile. Will not be returned if no photos exist.
+     * 'premium_start_date'   - string.    Date when the profile became a pro user.
+     * 'profile_url'          - string.    URL to access profile in a browser.
+     * 'public'               - bool.      TRUE if the profile is public.
+     * 'relationship'         - string.    Profile's relationship to the current user (if any).
+     * 'requested_merges'     - string.    Array. URLs (or ids) of the profile(s)
+     *                                     requested to be merged into this one.
+     * 'suffix'               - string.    Profile's suffix.
+     * 'unions'               - string.    Array. URLs to unions.
+     * 'updated_at'           - int.       Timestamp of when the profile was last updated.
+     * 'url'                  - string.    URL to access profile through the API.
+     * 'videos_updated_at'    - int.       Timestamp of the last video updated/added to the
+     *                                     profile. Will not be returned if no videos exist.
      */
     private array  $values = [];
 
@@ -1127,7 +1136,7 @@ class API_Profile extends API_Base
                             {
                                 if ($report)
                                 {
-                                    echo "current_residence or location field is different.\n";
+                                    echo "$fieldname field is different.\n";
                                 }
                             }
                             break;
@@ -1281,13 +1290,13 @@ class API_Profile extends API_Base
 
                     case 'current_residence':
                     case 'location':
-                        $fieldOK = API_Location::__equals($this->values['location'], $otherProfile->values['location']);
+                        $fieldOK = API_Location::__equals($this->values[$fieldname], $otherProfile->values[$fieldname]);
 
                         if (!$fieldOK)
                         {
                             if ($report)
                             {
-                                echo "current_residence or Location field is different.\r\n";
+                                echo "$fieldname field is different.\r\n";
                             }
                         }
                         break;

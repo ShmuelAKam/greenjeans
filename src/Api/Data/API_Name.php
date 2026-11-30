@@ -16,6 +16,20 @@ use ShmuelAKam\Greenjeans\Api\API_Base;
  */
 class API_Name
 {
+    /**
+     * @var array Fields in object AND in array received from API. Does NOT include
+     *            'nicknames', which requires special handling because it's an array.
+     */
+    private const FIELD_NAMES = [
+        'display_name',
+        'first_name',
+        'last_name',
+        'maiden_name',
+        'middle_name',
+        'title',
+        'suffix',
+    ];
+
     // TODO Where is prefix?
 
     /**
@@ -98,39 +112,12 @@ class API_Name
     {
         // This sets ONLY fields that were changed.
 
-        if (isset($arrayValues ['display_name']))
+        foreach (self::FIELD_NAMES as $fieldName)
         {
-            $this->display_name = $arrayValues ['display_name'];
-        }
-
-        if (isset($arrayValues ['first_name']))
-        {
-            $this->first_name = $arrayValues ['first_name'];
-        }
-
-        if (isset($arrayValues ['last_name']))
-        {
-            $this->last_name = $arrayValues ['last_name'];
-        }
-
-        if (isset($arrayValues ['maiden_name']))
-        {
-            $this->maiden_name = $arrayValues ['maiden_name'];
-        }
-
-        if (isset($arrayValues ['middle_name']))
-        {
-            $this->middle_name = $arrayValues ['middle_name'];
-        }
-
-        if (isset($arrayValues ['suffix']))
-        {
-            $this->suffix = $arrayValues ['suffix'];
-        }
-
-        if (isset($arrayValues ['title']))
-        {
-            $this->title = $arrayValues ['title'];
+            if (isset($arrayValues [$fieldName]))
+            {
+                $this->$fieldName = $arrayValues [$fieldName];
+            }
         }
 
         if (isset($arrayValues ['nicknames']))
@@ -166,39 +153,12 @@ class API_Name
     {
         $paramArray = [];
 
-        if (isset($this->display_name))
+        foreach (self::FIELD_NAMES as $fieldName)
         {
-            $paramArray ['display_name'] = $this->display_name;
-        }
-
-        if (isset($this->first_name))
-        {
-            $paramArray ['first_name'  ] = $this->first_name;
-        }
-
-        if (isset($this->last_name))
-        {
-            $paramArray ['last_name'   ] = $this->last_name;
-        }
-
-        if (isset($this->maiden_name))
-        {
-            $paramArray ['maiden_name' ] = $this->maiden_name;
-        }
-
-        if (isset($this->middle_name))
-        {
-            $paramArray ['middle_name' ] = $this->middle_name;
-        }
-
-        if (isset($this->suffix))
-        {
-            $paramArray ['suffix'      ] = $this->suffix;
-        }
-
-        if (isset($this->title))
-        {
-            $paramArray ['title'       ] = $this->title;
+            if (isset($this->$fieldName))
+            {
+                $paramArray [$fieldName] = $this->$fieldName;
+            }
         }
 
         if (count($this->nicknames) > 0)

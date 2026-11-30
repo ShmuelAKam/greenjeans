@@ -13,7 +13,9 @@ use ShmuelAKam\Greenjeans\Persistence\Mappers\Data\DB_TagMapper;
 
 /**
  * DB_PhotoMapper
- * Handles persistence for API_Photo.
+ * Handles persistence for API_Photo. Stored in geni_photos, and related tables.
+ * Photos have lots of sub-mappers because they include [optional] date, location
+ * and size-map fields. They also contain collections of comments & tagged profiles.
  */
 class DB_PhotoMapper extends DB_BaseMapper
 {
@@ -40,6 +42,8 @@ class DB_PhotoMapper extends DB_BaseMapper
 
         $this->sizeMapper = $this->getMapper(DB_PhotoImageSizeMapMapper::class);
 
+        //----------------------------------------
+
         $sql = "INSERT INTO geni_photos (
                     photo_id, album_id, title, description, attribution,
                     content_type, guid, url, created_at, updated_at,
@@ -53,11 +57,16 @@ class DB_PhotoMapper extends DB_BaseMapper
         $this->queryInsert = $pdo->prepare($sql);
         $this->queryInsert->bindValue(':run_id', $run_id, PDO::PARAM_INT);
 
+        //----------------------------------------
+        // Select IDs of sub-objects.
+
         $sql
         = $sql = "SELECT date_id, location_id, size_id FROM geni_photos WHERE photo_id = :photo_id AND run_id = :run_id";
 
         $this->querySelectIDs = $pdo->prepare($sql);
         $this->querySelectIDs->bindValue(':run_id', $run_id, PDO::PARAM_INT);
+
+        //----------------------------------------
 
         $sql = "UPDATE geni_photos SET
                     album_id = :album, title = :title, description = :desc,
@@ -71,7 +80,7 @@ class DB_PhotoMapper extends DB_BaseMapper
     }
 
     /**
-     * Entry point for persistence.
+     * SAVE: Entry point for persistence.
      */
     public function save(API_Photo $photo): string
     {
@@ -88,7 +97,7 @@ class DB_PhotoMapper extends DB_BaseMapper
     }
 
     /**
-     * Create: Persist sub-objects first, then the parent.
+     * CREATE: Persist photo to DB: sub-objects first, then the parent.
      */
     protected function create(API_Photo $photo): void
     {
@@ -117,10 +126,16 @@ class DB_PhotoMapper extends DB_BaseMapper
         $this->saveCollections($photo, clear: false);
     }
 
+    /**
+     * READ a photo from DB.
+     * @param string $photoID
+     * @param bool   $fullRead When true also read comments and tags.
+     * @return API_Photo|NULL
+     */
     public function read(string $photoID, bool $fullRead): ?API_Photo
     {
         static $photoColumnMap = [
-            'photo_id'       => 'id',
+            'photo_id' => 'id',
         ];
 
         $photoRow = parent::readArray($photoID);
@@ -175,7 +190,7 @@ class DB_PhotoMapper extends DB_BaseMapper
     }
 
     /**
-     * Update: Strict lifecycle for sub-objects.
+     * UPDATE: Strict lifecycle for sub-objects.
      */
     protected function update(API_Photo $photo): void
     {
@@ -210,7 +225,7 @@ class DB_PhotoMapper extends DB_BaseMapper
     }
 
     /**
-     * Delete: Removes parent and child sub-objects.
+     * DELETE: Removes parent and child sub-objects.
      */
     public function delete(string $photoID): void
     {
@@ -222,6 +237,8 @@ class DB_PhotoMapper extends DB_BaseMapper
 
         $this->commentMapper->deleteAll($photoID);
     }
+
+    //------------------------------------------------------
 
     /**
      * Collection Delegation: Tags and Comments.
@@ -275,6 +292,7 @@ class DB_PhotoMapper extends DB_BaseMapper
     }
 
     //------------------------------------------------------
+    // Functions to bulk handle photos belonging to photo-album..
 
     /**
      * Save array of photos belonging to album.
@@ -295,6 +313,10 @@ class DB_PhotoMapper extends DB_BaseMapper
      * Read all photos belonging to album.
      * @param  string $albumID
      * @return array <API_Photo> objects (or empty).
+     *
+     * TODO this function won't work, because it skips some steps that can be
+     *      seen in the regular read function. Move processing code from 'read'
+     *      into new function, and also call in loop here.
      */
     public function readAll(string $albumID): array
     {

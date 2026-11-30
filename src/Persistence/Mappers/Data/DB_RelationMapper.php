@@ -8,7 +8,10 @@ use ShmuelAKam\Greenjeans\Persistence\Mappers\Core\DB_BaseMapper;
 
 /**
  * DB_RelationMapper
- * Manages the persistence of individual relationship steps.
+ * Handles persistence for the API_Relation sub-object, which are individual
+ * relationship steps. Stored in geni_relations. The rows for thewse objects also
+ * have a sequence field.
+ * Sub-object tables use INT AUTO_INCREMENT IDs.
  */
 class DB_RelationMapper extends DB_BaseMapper
 {
@@ -67,7 +70,8 @@ class DB_RelationMapper extends DB_BaseMapper
      *
      * @param array<API_Relation> $relations
      * @param string              $parentId
-     * @param bool                $clear    Whether to wipe existing relations for this parent first.
+     * @param bool                $clear Whether to first wipe existing relations
+     *                                   for this parent.
      */
     public function createAll(array $relations, string $parentId, bool $clear = true): void
     {

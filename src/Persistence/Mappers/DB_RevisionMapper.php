@@ -8,7 +8,7 @@ use ShmuelAKam\Greenjeans\Persistence\Mappers\Core\DB_BaseMapper;
 
 /**
  * DB_RevisionMapper
- * Handles persistence for the API_Revision object.
+ * Handles persistence for the API_Revision object. Stored to geni_revisions.
  * Revisions are read-only from the API but persisted for local tracking/history.
  */
 class DB_RevisionMapper extends DB_BaseMapper
@@ -26,6 +26,8 @@ class DB_RevisionMapper extends DB_BaseMapper
     {
         parent::__construct($pdo, $run_id, 'geni_revisions', 'revision_id');
 
+        //----------------------------------------
+
         $sql = "INSERT INTO geni_revisions (
                     revision_id, guid, action, story,
                     date_local, time_local, server_timestamp, run_id
@@ -36,6 +38,8 @@ class DB_RevisionMapper extends DB_BaseMapper
 
         $this->queryInsert = $pdo->prepare($sql);
         $this->queryInsert->bindValue(':run_id', $run_id, PDO::PARAM_INT);
+
+        //----------------------------------------
 
         $sql = "UPDATE geni_revisions SET
                     guid = :guid, action = :action, story = :story,
@@ -48,7 +52,8 @@ class DB_RevisionMapper extends DB_BaseMapper
     }
 
     /**
-     * Entry point for persistence.
+     * SAVE: Entry point for persistence.
+     * @param API_Revision $revision
      */
     public function save(API_Revision $revision): string
     {
@@ -65,7 +70,8 @@ class DB_RevisionMapper extends DB_BaseMapper
     }
 
     /**
-     * Create: Insert the revision record.
+     * CREATE: Insert the revision record.
+     * @param API_Revision $revision
      */
     protected function create(API_Revision $revision): void
     {
@@ -81,7 +87,8 @@ class DB_RevisionMapper extends DB_BaseMapper
     }
 
     /**
-     * Read: Retrieve a revision by its API ID.
+     * READ: Retrieve a revision by its API ID.
+     * @param string $revisionID
      */
     public function read(string $revisionID): ?API_Revision
     {
@@ -107,7 +114,8 @@ class DB_RevisionMapper extends DB_BaseMapper
     }
 
     /**
-     * Update: Refresh existing revision record.
+     * UPDATE: Refresh existing revision record.
+     * @param API_Revision $revision
      */
     protected function update(API_Revision $revision): void
     {
@@ -123,7 +131,8 @@ class DB_RevisionMapper extends DB_BaseMapper
     }
 
     /**
-     * Delete: Remove a revision record.
+     * DELETE: Remove a revision record.
+     * @param string $revisionID
      */
     public function delete(string $revisionID): void
     {

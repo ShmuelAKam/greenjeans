@@ -9,8 +9,11 @@ use ShmuelAKam\Greenjeans\Persistence\Mappers\Data\DB_PhotoImageSizeMapMapper;
 
 /**
  * DB_PhotoAlbumMapper
- * Handles persistence for the API_PhotoAlbum primary object.
+ * Handles persistence for the API_PhotoAlbum primary object. Stored in geni_photo_albums.
  * Delegates cover photo sizes to DB_PhotoImageSizeMapMapper.
+ *
+ * TODO Maybe make reading the photos a separate operation (readPhotos) and just
+ *      read the photo-IDs on a regular read?
  */
 class DB_PhotoAlbumMapper extends DB_BaseMapper
 {
@@ -38,10 +41,14 @@ class DB_PhotoAlbumMapper extends DB_BaseMapper
         $this->queryInsert = $pdo->prepare($sql);
         $this->queryInsert->bindValue(':run_id', $run_id, PDO::PARAM_INT);
 
+        //----------------------------------------
+
         $sql = "SELECT cover_sizes_id FROM geni_photo_albums WHERE album_id = :album_id AND run_id = :run_id";
 
         $this->querySelectIDs = $pdo->prepare($sql);
         $this->querySelectIDs->bindValue(':run_id', $run_id, PDO::PARAM_INT);
+
+        //----------------------------------------
 
         $sql = "UPDATE geni_photo_albums SET
                     name = :name, description = :desc, photos_count = :count,
@@ -55,7 +62,7 @@ class DB_PhotoAlbumMapper extends DB_BaseMapper
     //------------------------------------------------------
 
     /**
-     * Entry point for persistence.
+     * SAVE: Entry point for persistence.
      */
     public function save(API_PhotoAlbum $album, bool $fullSave = true): string
     {
@@ -72,7 +79,9 @@ class DB_PhotoAlbumMapper extends DB_BaseMapper
     }
 
     /**
-     * Create: Persist sub-objects first, then parent.
+     * CREATE: Persist sub-objects first, then parent.
+     * @param API_PhotoAlbum $album
+     * @param bool           $fullSave  When true also saves PHOTOS to the DB.
      */
     protected function create(API_PhotoAlbum $album, bool $fullSave): void
     {
@@ -93,6 +102,12 @@ class DB_PhotoAlbumMapper extends DB_BaseMapper
         }
     }
 
+    /**
+     * READ a photo-album, with or without the photos collections.
+     * @param string  $albumID
+     * @param bool    $fullRead  When true, also get photos from DB.
+     * @return API_PhotoAlbum|NULL
+     */
     public function read(string $albumID, bool $fullRead): ?API_PhotoAlbum
     {
         static $albumColumnMap = [
@@ -133,7 +148,9 @@ class DB_PhotoAlbumMapper extends DB_BaseMapper
     }
 
     /**
-     * Update: Strict lifecycle for sub-objects.
+     * UPDATE: Strict lifecycle for sub-objects.
+     * @param API_PhotoAlbum $album
+     * @param bool           $fullSave  When true also saves PHOTOS to the DB.
      */
     protected function update(API_PhotoAlbum $album, bool $fullSave): void
     {
@@ -162,7 +179,10 @@ class DB_PhotoAlbumMapper extends DB_BaseMapper
     }
 
     /**
-     * Delete: Remove parent and cleanup sub-objects.
+     * DELETE: Remove parent and cleanup sub-objects.
+     * @param string  $albumID
+     * @param bool    $fullDelete  When true (default) also deleted the PHOTOS
+     *                             from the DB.
      */
     public function delete(string $albumID, bool $fullDelete = true): void
     {
@@ -180,7 +200,10 @@ class DB_PhotoAlbumMapper extends DB_BaseMapper
 
     /**
      * Collection Delegation: Links photos to the album.
-     * Only mutates or clears relational photos when the photos collection is explicitly loaded.
+     * Only mutates or clears relational photos when the photos collection is
+     * explicitly loaded.
+     * @param API_PhotoAlbum $album
+     * @param bool           $clear
      */
     private function saveCollections(API_PhotoAlbum $album, bool $clear): void
     {
@@ -188,13 +211,17 @@ class DB_PhotoAlbumMapper extends DB_BaseMapper
 
         if ($album->isLoaded('photos'))
         {
+            // Create (first delete) records for all photos.
+
             $photos = $album->getPhotos()->getList();
             $this->photoMapper->createAll($photos, $albumID);
         }
     }
 
     /**
-     * Pulls foreign key for the given album ID and deletes child cover size record.
+     * Delete sub-object: cover size record
+     * Pulls foreign key for the given album ID and deletes child.
+     * @param string $albumID
      */
     private function cleanupSubIDs(string $albumID): void
     {

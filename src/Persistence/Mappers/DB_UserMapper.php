@@ -9,9 +9,16 @@ use ShmuelAKam\Greenjeans\Persistence\Mappers\Core\DB_LinkTableMapper;
 
 /**
  * DB_UserMapper
- * Handles persistence for the API_User object.
- * Maps the authorized user of the SDK and their associated collections.
+ * Handles persistence for the API_User object. Stored in geni_users and a dozen
+ * link-tables for all of the collections of profiles /media.
+ * The API_User object represents the user running this script. There is only ONE
+ * such object. So there is no "user-ID". This is why the functions don't have an
+ * ID parameter.
+ *
  * Metadata is stored as JSON in the database.
+ *
+ * TODO verify where this user_id in the table comes from. It might be better to
+ *      get the profile_id from the geni_clients table.
  */
 class DB_UserMapper extends DB_BaseMapper
 {
@@ -19,19 +26,19 @@ class DB_UserMapper extends DB_BaseMapper
      * Maps the various API_List objects and where to get/put the data.
      * @var array <string, array <string, string>>
      */
-    private const COLLECTIONS
-        = [
-            'followed-documents' => [ 'get' => 'getFollowedDocuments', 'col' => 'doc_id',     'table' => 'geni_documents' ],
-            'followed-profiles'  => [ 'get' => 'getFollowedProfiles',  'col' => 'profile_id', 'table' => 'geni_profiles'  ],
-            'followed-projects'  => [ 'get' => 'getFollowedProjects',  'col' => 'project_id', 'table' => 'geni_projects'  ],
-            'followed-surnames'  => [ 'get' => 'getFollowedSurnames',  'col' => 'surname_id', 'table' => 'geni_surnames'  ],
-            'managed-profiles'   => [ 'get' => 'getManagedProfiles',   'col' => 'profile_id', 'table' => 'geni_profiles'  ],
-            'max-family'         => [ 'get' => 'getMaxFamily',         'col' => 'profile_id', 'table' => 'geni_profiles'  ],
-            'my-albums'          => [ 'get' => 'getMyAlbums',          'col' => 'album_id',   'table' => 'geni_photo_albums' ],
-            'uploaded-documents' => [ 'get' => 'getUploadedDocuments', 'col' => 'doc_id',     'table' => 'geni_documents' ],
-            'uploaded-photos'    => [ 'get' => 'getUploadedPhotos',    'col' => 'photo_id',   'table' => 'geni_photos'    ],
-            'uploaded-videos'    => [ 'get' => 'getUploadedVideos',    'col' => 'video_id',   'table' => 'geni_videos'    ]
-        ];
+    private const COLLECTIONS = [
+        'followed-documents' => [ 'get' => 'getFollowedDocuments', 'col' => 'doc_id',     'table' => 'geni_documents' ],
+        'followed-profiles'  => [ 'get' => 'getFollowedProfiles',  'col' => 'profile_id', 'table' => 'geni_profiles'  ],
+        'followed-projects'  => [ 'get' => 'getFollowedProjects',  'col' => 'project_id', 'table' => 'geni_projects'  ],
+        'followed-surnames'  => [ 'get' => 'getFollowedSurnames',  'col' => 'surname_id', 'table' => 'geni_surnames'  ],
+        'managed-profiles'   => [ 'get' => 'getManagedProfiles',   'col' => 'profile_id', 'table' => 'geni_profiles'  ],
+        'max-family'         => [ 'get' => 'getMaxFamily',         'col' => 'profile_id', 'table' => 'geni_profiles'  ],
+        'my-albums'          => [ 'get' => 'getMyAlbums',          'col' => 'album_id',   'table' => 'geni_photo_albums' ],
+        'uploaded-documents' => [ 'get' => 'getUploadedDocuments', 'col' => 'doc_id',     'table' => 'geni_documents' ],
+        'uploaded-photos'    => [ 'get' => 'getUploadedPhotos',    'col' => 'photo_id',   'table' => 'geni_photos'    ],
+        'uploaded-videos'    => [ 'get' => 'getUploadedVideos',    'col' => 'video_id',   'table' => 'geni_videos'    ]
+    ];
+
     private DB_LinkTableMapper $linkMapper;
     private \PDOStatement $queryInsert;
     private \PDOStatement $queryUpdate;
@@ -79,7 +86,6 @@ class DB_UserMapper extends DB_BaseMapper
         $this->querySaved->bindValue(':run_id', $run_id, PDO::PARAM_INT);
 
         //--------------------------------------------------
-        //--------------------------------------------------
         // Get user-ID. Doesn't change throughout the run.
 
         $sql = "SELECT user_id FROM geni_users WHERE run_id = :run_id";
@@ -94,7 +100,8 @@ class DB_UserMapper extends DB_BaseMapper
     //------------------------------------------------------
 
     /**
-     * Entry point for persistence.
+     * SAVE: Entry point for persistence.
+     * @param API_User $user
      */
     public function save(API_User $user): void
     {
@@ -109,7 +116,8 @@ class DB_UserMapper extends DB_BaseMapper
     }
 
     /**
-     * Create: Insert the user record and associated link table collections.
+     * CREATE: Insert the user record and associated link table collections.
+     * @param API_User $user
      */
     protected function create(API_User $user): void
     {
@@ -127,7 +135,8 @@ class DB_UserMapper extends DB_BaseMapper
     }
 
     /**
-     * Read the user for the current run_id context.
+     * READ the user for the current run_id context.
+     * @param bool $fullRead When set, reads all collections from DB.
      */
     public function read(bool $fullRead = true): ?API_User
     {
@@ -157,7 +166,8 @@ class DB_UserMapper extends DB_BaseMapper
     }
 
     /**
-     * Update: Refresh user data and collections.
+     * UPDATE: Refresh user data and collections.
+     * @param API_User $user
      */
     protected function update(API_User $user): void
     {
@@ -169,12 +179,13 @@ class DB_UserMapper extends DB_BaseMapper
                 'name'     => $user->getName(),
                 'account'  => $user->getAccountType(),
                 'metadata' => $metadata,
-                'run_id'   => $this->getRunID()
             ]);
         }
         else
         {
-            // If metadata is NOT loaded, update scalar fields without overwriting metadata_json
+            // If metadata is NOT loaded, update scalar fields without overwriting
+            // metadata_json
+
             $sql = "UPDATE geni_users SET
                         name         = :name,
                         account_type = :account
@@ -184,7 +195,6 @@ class DB_UserMapper extends DB_BaseMapper
             $this->executeWithBinds($stmt, [
                 'name'     => $user->getName(),
                 'account'  => $user->getAccountType(),
-                'run_id'   => $this->getRunID()
             ]);
         }
 
@@ -194,7 +204,7 @@ class DB_UserMapper extends DB_BaseMapper
     }
 
     /**
-     * Delete: Remove user and cleanup all link tables.
+     * DELETE: Remove user and cleanup all link tables.
      */
     public function delete(): void
     {
@@ -227,8 +237,12 @@ class DB_UserMapper extends DB_BaseMapper
         return (bool) $this->querySaved->fetchColumn();
     }
 
+    //--------------------------------------------------
+
     /**
      * Collection Delegation: Maps the extensive list of user-followed and uploaded items.
+     * @param API_User  $user
+     * @param string    $userID
      */
     private function saveCollections(API_User $user, string $userID): void
     {
@@ -236,7 +250,10 @@ class DB_UserMapper extends DB_BaseMapper
         {
             if ($user->isLoaded($callAPI))
             {
-                $tableName  = 'geni_user_' . str_replace('-', '_', $callAPI);
+                $tableName  = $this->makeTableName($callAPI);
+
+                // Call specific getter to get table values (if loaded).
+
                 $listValues = $user->{$work['get']}()->getList();
 
                 $this->linkMapper->save($tableName, 'user_id', $userID, $work['col'], $listValues, true);
@@ -251,11 +268,15 @@ class DB_UserMapper extends DB_BaseMapper
         }
     }
 
+    /**
+     * Delete all collections from DB.
+     * @param string $userID
+     */
     private function deleteCollections(string $userID): void
     {
         foreach (array_keys(self::COLLECTIONS) as $callAPI)
         {
-            $tableName = 'geni_user_' . str_replace('-', '_', $callAPI);
+            $tableName  = $this->makeTableName($callAPI);
 
             $this->linkMapper->clear($tableName, 'user_id', $userID);
         }
@@ -264,6 +285,7 @@ class DB_UserMapper extends DB_BaseMapper
     }
 
     /**
+     * Read all collections from DB.
      * @param string $userID
      * @return array <string, array <string>>
      */
@@ -273,7 +295,7 @@ class DB_UserMapper extends DB_BaseMapper
 
         foreach (self::COLLECTIONS as $callAPI => $work)
         {
-            $tableName = 'geni_user_' . str_replace('-', '_', $callAPI);
+            $tableName  = $this->makeTableName($callAPI);
 
             $values = $this->linkMapper->readCol($tableName, 'user_id', $userID, $work['col']);
 
@@ -291,5 +313,12 @@ class DB_UserMapper extends DB_BaseMapper
         }
 
         return $collections;
+    }
+
+    //--------------------------------------------------
+
+    private function makeTableName ($collectionName)
+    {
+        return 'geni_user_' . str_replace('-', '_', $collectionName);
     }
 }

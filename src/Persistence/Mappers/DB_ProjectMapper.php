@@ -9,8 +9,8 @@ use ShmuelAKam\Greenjeans\Persistence\Mappers\Core\DB_LinkTableMapper;
 
 /**
  * DB_ProjectMapper
- * Handles persistence for the API_Project primary object.
- * Manages collections for profiles, collaborators, and followers.
+ * Handles persistence for the API_Project primary object. Stored in geni_projects.
+ * No sub-objects. Manages collections for profiles, collaborators, and followers.
  */
 class DB_ProjectMapper extends DB_BaseMapper
 {
@@ -26,6 +26,8 @@ class DB_ProjectMapper extends DB_BaseMapper
 
         $this->linkMapper = $this->getMapper(DB_LinkTableMapper::class);
 
+        //----------------------------------------
+
         $sql = "INSERT INTO geni_projects (
                     project_id, name, description, created_at,
                     updated_at, url, run_id
@@ -36,6 +38,8 @@ class DB_ProjectMapper extends DB_BaseMapper
 
         $this->queryInsert = $pdo->prepare($sql);
         $this->queryInsert->bindValue(':run_id', $run_id, PDO::PARAM_INT);
+
+        //----------------------------------------
 
         $sql = "UPDATE geni_projects SET
                     name = :name, description = :desc,
@@ -48,7 +52,10 @@ class DB_ProjectMapper extends DB_BaseMapper
     }
 
     /**
-     * Entry point for persistence.
+     * SAVE: Entry point for persistence.
+     * @param API_Project $project
+     * @param bool        $fullSave
+     * @return string Project-ID
      */
     public function save(API_Project $project, bool $fullSave): string
     {
@@ -65,7 +72,9 @@ class DB_ProjectMapper extends DB_BaseMapper
     }
 
     /**
-     * Create: Insert the parent record and its associated lists.
+     * CREATE: Insert the parent record and its associated lists.
+     * @param API_Project  $project
+     * @param bool         $fullSave
      */
     protected function create(API_Project $project, bool $fullSave): void
     {
@@ -81,6 +90,12 @@ class DB_ProjectMapper extends DB_BaseMapper
         $this->saveCollections($project, $fullSave);
     }
 
+    /**
+     * READ a project from DB.
+     * @param string  $projectID
+     * @param bool    $fullRead
+     * @return API_Project|NULL
+     */
     public function read(string $projectID, bool $fullRead): ?API_Project
     {
         static $docColumnMap = [
@@ -126,7 +141,9 @@ class DB_ProjectMapper extends DB_BaseMapper
     }
 
     /**
-     * Update: Refresh parent record and update collections.
+     * UPDATE: Refresh parent record and update collections.
+     * @param API_Project $project
+     * @param bool        $fullSave
      */
     protected function update(API_Project $project, bool $fullSave): void
     {
@@ -143,61 +160,74 @@ class DB_ProjectMapper extends DB_BaseMapper
     }
 
     /**
-     * Delete: Remove parent and associated collections.
+     * DELETE: Remove parent and associated collections.
+     * @param string  $projectID
      */
     public function delete(string $projectID): void
     {
         $this->deleteById($projectID);
+
         $this->deleteCollections($projectID);
     }
 
+    //------------------------------------------------------
+
     /**
      * Collection Delegation: Persists project-profile associations.
+     * @param API_Project  $project
+     * @param bool         $fullSave
      */
     private function saveCollections(API_Project $project, bool $fullSave): void
     {
-        $projectID = $project->getID();
-
-        // Persist Profiles list
-        if ($project->isLoaded('profiles'))
+        if ($fullSave)
         {
-            $this->linkMapper->save(
-                'geni_project_profiles',
-                'project_id',
-                $projectID,
-                'profile_id',
-                $project->getProfiles()->getListIDs(),
-                true,
-            );
-        }
+            $projectID = $project->getID();
 
-        // Persist Collaborators list
-        if ($project->isLoaded('collaborators'))
-        {
-            $this->linkMapper->save(
-                'geni_project_collaborators',
-                'project_id',
-                $projectID,
-                'profile_id',
-                $project->getCollaborators()->getListIDs(),
-                true,
-            );
-        }
+            // Persist Profiles list
+            if ($project->isLoaded('profiles'))
+            {
+                $this->linkMapper->save(
+                    'geni_project_profiles',
+                    'project_id',
+                    $projectID,
+                    'profile_id',
+                    $project->getProfiles()->getListIDs(),
+                    true,
+                    );
+            }
 
-        // Persist Followers list
-        if ($project->isLoaded('followers'))
-        {
-            $this->linkMapper->save(
-                'geni_project_followers',
-                'project_id',
-                $projectID,
-                'profile_id',
-                $project->getFollowers()->getListIDs(),
-                true,
-            );
+            // Persist Collaborators list
+            if ($project->isLoaded('collaborators'))
+            {
+                $this->linkMapper->save(
+                    'geni_project_collaborators',
+                    'project_id',
+                    $projectID,
+                    'profile_id',
+                    $project->getCollaborators()->getListIDs(),
+                    true,
+                    );
+            }
+
+            // Persist Followers list
+            if ($project->isLoaded('followers'))
+            {
+                $this->linkMapper->save(
+                    'geni_project_followers',
+                    'project_id',
+                    $projectID,
+                    'profile_id',
+                    $project->getFollowers()->getListIDs(),
+                    true,
+                    );
+            }
         }
     }
 
+    /**
+     * Clear collection lists of project.
+     * @param string $ownerID
+     */
     private function deleteCollections(string $ownerID): void
     {
         $this->linkMapper->clear('geni_project_profiles', 'project_id', $ownerID);

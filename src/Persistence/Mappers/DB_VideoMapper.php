@@ -39,6 +39,8 @@ class DB_VideoMapper extends DB_BaseMapper
 
         $this->sizeMapper = $this->getMapper(DB_VideoImageSizeMapMapper::class);
 
+        //----------------------------------------
+
         $sql = "INSERT INTO geni_videos (
                     video_id, title, description, attribution,
                     content_type, guid, url, created_at, updated_at,
@@ -52,11 +54,15 @@ class DB_VideoMapper extends DB_BaseMapper
         $this->queryInsert = $pdo->prepare($sql);
         $this->queryInsert->bindValue(':run_id', $run_id, PDO::PARAM_INT);
 
+        //----------------------------------------
+
         $sql = "SELECT date_id, location_id, size_id FROM geni_videos
                     WHERE video_id = :video_id AND run_id = :run_id";
 
         $this->querySelectIDs = $pdo->prepare($sql);
         $this->querySelectIDs->bindValue(':run_id', $run_id, PDO::PARAM_INT);
+
+        //----------------------------------------
 
         $sql = "UPDATE geni_videos SET
                     title = :title, description = :desc, attribution = :attr,
@@ -69,8 +75,11 @@ class DB_VideoMapper extends DB_BaseMapper
         $this->queryUpdate->bindValue(':run_id', $run_id, PDO::PARAM_INT);
     }
 
+    //------------------------------------------------------
+
     /**
-     * Entry point for persistence.
+     * SAVE: Entry point for persistence.
+     * @param API_Video $video
      */
     public function save(API_Video $video): string
     {
@@ -87,7 +96,8 @@ class DB_VideoMapper extends DB_BaseMapper
     }
 
     /**
-     * Create: Persist sub-objects first, then the parent.
+     * CREATE: Persist sub-objects first, then the parent.
+     * @param API_Video $video
      */
     protected function create(API_Video $video): void
     {
@@ -115,6 +125,12 @@ class DB_VideoMapper extends DB_BaseMapper
         $this->saveCollections($video, clear: false);
     }
 
+    /**
+     * READ video object from DB.
+     * @param string  $videoID
+     * @param bool    $fullRead
+     * @return API_Video|NULL
+     */
     public function read(string $videoID, bool $fullRead): ?API_Video
     {
         static $videoColumnMap = [
@@ -170,7 +186,8 @@ class DB_VideoMapper extends DB_BaseMapper
     }
 
     /**
-     * Update: Strict lifecycle for sub-objects.
+     * UPDATE: Strict lifecycle for sub-objects.
+     * @param API_Video $video
      */
     protected function update(API_Video $video): void
     {
@@ -204,7 +221,8 @@ class DB_VideoMapper extends DB_BaseMapper
     }
 
     /**
-     * Delete: Removes parent and child sub-objects.
+     * DELETE: Removes parent and child sub-objects.
+     * @param string $videoID
      */
     public function delete(string $videoID): void
     {
@@ -217,8 +235,12 @@ class DB_VideoMapper extends DB_BaseMapper
         $this->commentMapper->deleteAll($videoID);
     }
 
+    //------------------------------------------------------
+
     /**
      * Collection Delegation: Tags and Comments.
+     * @param API_Video  $video
+     * @param bool       $clear
      */
     private function saveCollections(API_Video $video, bool $clear): void
     {
@@ -240,6 +262,7 @@ class DB_VideoMapper extends DB_BaseMapper
 
     /**
      * Pulls foreign keys for the given parent ID and deletes child sub-objects.
+     * @param string $videoID
      */
     private function cleanupSubIDs(string $videoID): void
     {

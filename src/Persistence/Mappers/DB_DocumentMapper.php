@@ -18,16 +18,43 @@ use ShmuelAKam\Greenjeans\Persistence\Mappers\Data\DB_TagMapper;
  */
 class DB_DocumentMapper extends DB_BaseMapper
 {
-    private DB_CommentMapper   $commentMapper;
+    // Mappers for sub-objects. The row IDs for these are in the document's row.
+
     private DB_DateMapper      $dateMapper;
-    private DB_LinkTableMapper $linkMapper;
     private DB_LocationMapper  $locationMapper;
-    private DB_ProjectMapper   $projectMapper;
-    private DB_TagMapper       $tagMapper;
     private DB_DocumentImageSizeMapMapper $sizeMapper;
-    private \PDOStatement $queryInsert;
-    private \PDOStatement $querySelectIDs;
-    private \PDOStatement $queryUpdate;
+
+    // Mappers for comments and tags collections.
+
+    private DB_CommentMapper   $commentMapper;
+    private DB_TagMapper       $tagMapper;
+
+    /**
+     * @var DB_LinkTableMapper
+     * Used to handle document's labels and project IDs.
+     */
+    private DB_LinkTableMapper $linkMapper;
+
+    //------------------------------------------------------
+    // Predefined SQL statements to creating or updating a row, and for reading
+    // IDs of sub-objects.
+
+    /**
+     * @var \PDOStatement Statement for inserting object, including IDs of
+     *                    sub-objects: Date, location amd size-map.
+     */
+    private \PDOStatement      $queryInsert;
+
+    /**
+     * @var \PDOStatement Select only IDs of sub-objects. For cleaning up when
+     *                    object is updated or deleted.
+     */
+    private \PDOStatement      $querySelectIDs;
+
+    /**
+     * @var \PDOStatement Query to update row of existing document.
+     */
+    private \PDOStatement      $queryUpdate;
 
     //------------------------------------------------------
 
@@ -35,12 +62,10 @@ class DB_DocumentMapper extends DB_BaseMapper
     {
         parent::__construct($pdo, $run_id, 'geni_documents', 'doc_id');
 
-
         $this->commentMapper  = $this->getMapper(DB_CommentMapper::class);
         $this->dateMapper     = $this->getMapper(DB_DateMapper::class);
         $this->linkMapper     = $this->getMapper(DB_LinkTableMapper::class);
         $this->locationMapper = $this->getMapper(DB_LocationMapper::class);
-        $this->projectMapper  = $this->getMapper(DB_ProjectMapper::class);
         $this->tagMapper      = $this->getMapper(DB_TagMapper::class);
 
         $this->sizeMapper = $this->getMapper(DB_DocumentImageSizeMapMapper::class);
@@ -83,7 +108,7 @@ class DB_DocumentMapper extends DB_BaseMapper
     }
 
     /**
-     * Entry point for persistence.
+     * SAVE: Entry point for persistence.
      */
     public function save(API_Document $doc): string
     {
@@ -149,7 +174,7 @@ class DB_DocumentMapper extends DB_BaseMapper
 
         $docRow = $this->mapColumns($docRow, $docColumnMap);
 
-        // Read sub-objects as arrays, and put them in object array.
+        // Read sub-objects as arrays, and put them in the object array.
 
         if (isset($docRow ['date_id']))
         {
@@ -219,21 +244,31 @@ class DB_DocumentMapper extends DB_BaseMapper
 
     /**
      * Delete: Removes parent and child sub-objects.
+     * @param string $docID
      */
     public function delete(string $docID): void
     {
+        // Get IDs of sub-objects and delete them before deleting document object.
         $this->cleanupSubIDs($docID);
 
+        // Delete row of document object.
         $this->deleteById($docID);
 
+        // Clear link-tables and other sub-tables from document data.
         $this->deleteCollections($docID);
     }
 
     //------------------------------------------------------
+    // Functions for handling collections and sub-tables.
 
     /**
-     * Handles updating LinkTable collections: Tags, Labels, Comments, and Projects.
-     * All getters are guarded by isLoaded() to prevent unneeded SDK network calls.
+     * Save data to sub-tables and LinkTable collections: Tags, Labels, Comments,
+     * and Projects. All getters are guarded by isLoaded() to prevent unneeded SDK
+     * network calls.
+     * @param API_Document $doc
+     * @param bool         $clear When true, clear list of project-IDs, before
+     *                            adding new values.
+     *
      */
     private function saveCollections(API_Document $doc, bool $clear): void
     {
@@ -263,13 +298,17 @@ class DB_DocumentMapper extends DB_BaseMapper
         // Projects (IDs)
         if ($doc->isLoaded('projects'))
         {
-            // Does NOT save the actual projects, only sets the link-table.
+            // Does NOT save the actual projects, only sets the link-table of IDs.
             $projectIDs = $doc->getProjects()->getListIDs();
 
             $this->linkMapper->save('geni_document_projects', 'doc_id', $docID, 'project_id', $projectIDs, $clear);
         }
     }
 
+    /**
+     * Delete data in sub-tables: Tags, Labels, Comments, and Projects.
+     * @param string $docID
+     */
     private function deleteCollections(string $docID): void
     {
         $this->linkMapper->clear('geni_document_labels', 'doc_id', $docID);
@@ -280,6 +319,8 @@ class DB_DocumentMapper extends DB_BaseMapper
     }
 
     /**
+     * Reads data from sub-tables to create full object: Tags, Labels, Comments,
+     * and Projects.
      * @param string $docID
      * @return array <string, array <string|\ShmuelAKam\Greenjeans\Api\Data\API_Comment|\ShmuelAKam\Greenjeans\Api\API_Project>>
      */
@@ -316,26 +357,16 @@ class DB_DocumentMapper extends DB_BaseMapper
 
         if (count($projectIDs) > 0)
         {
-            /** @var array <\ShmuelAKam\Greenjeans\Api\API_Project> $projects */
-            $projects = [];
-            foreach ($projectIDs as $ID)
-            {
-                $project = $this->projectMapper->read($ID, fullRead: true);
-
-                if ($project != null)
-                {
-                    $projects [] = $project;
-                }
-            }
-
-            $collections ['projects'] = $projects;
+            $collections ['projects'] = $projectIDs;
         }
 
         return $collections;
     }
 
     /**
-     * Pulls IDs from the parent and wipes children.
+     * Delete sub-objects (Date, location & size-map) by getting IDs from parent
+     * doc objects, and delegating the delete to the sub-mappers.
+     * @param string $docID
      */
     private function cleanupSubIDs(string $docID): void
     {

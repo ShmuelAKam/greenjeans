@@ -26,6 +26,8 @@ class DB_SurnameMapper extends DB_BaseMapper
 
         $this->linkMapper = $this->getMapper(DB_LinkTableMapper::class);
 
+        //----------------------------------------
+
         $sql = "INSERT INTO geni_surnames (
                     surname_id, slugged_name, description, url,
                     follower_count, profile_count, run_id
@@ -36,6 +38,8 @@ class DB_SurnameMapper extends DB_BaseMapper
 
         $this->queryInsert = $pdo->prepare($sql);
         $this->queryInsert->bindValue(':run_id', $run_id, PDO::PARAM_INT);
+
+        //----------------------------------------
 
         $sql = "UPDATE geni_surnames SET
                     slugged_name = :slug, description = :desc,
@@ -49,7 +53,8 @@ class DB_SurnameMapper extends DB_BaseMapper
     }
 
     /**
-     * Main persistence entry point.
+     * SAVE: Persistence entry point.
+     * @param API_Surname $surname
      */
     public function save(API_Surname $surname): string
     {
@@ -66,7 +71,8 @@ class DB_SurnameMapper extends DB_BaseMapper
     }
 
     /**
-     * Create: Insert the parent record and its associated lists.
+     * CREATE: Insert the parent record and its associated lists.
+     * @param API_Surname $surname
      */
     protected function create(API_Surname $surname): void
     {
@@ -86,7 +92,9 @@ class DB_SurnameMapper extends DB_BaseMapper
     }
 
     /**
-     * Read: Retrieve a surname by its API ID.
+     * READ: Retrieve a surname by its API ID.
+     * @param string  $surnameID
+     * @param bool    $fullRead
      */
     public function read(string $surnameID, bool $fullRead): ?API_Surname
     {
@@ -126,7 +134,8 @@ class DB_SurnameMapper extends DB_BaseMapper
     }
 
     /**
-     * Update: Refresh parent record and update collections.
+     * UPDATE: Refresh parent record and update collections.
+     * @param API_Surname $surname
      */
     protected function update(API_Surname $surname): void
     {
@@ -146,7 +155,8 @@ class DB_SurnameMapper extends DB_BaseMapper
     }
 
     /**
-     * Delete: Remove record (cascades to links).
+     * DELETE: Remove record (cascades to links).
+     * @param string  $surnameID
      */
     public function delete(string $surnameID): void
     {
@@ -155,8 +165,11 @@ class DB_SurnameMapper extends DB_BaseMapper
         $this->deleteCollections($surnameID);
     }
 
+    //------------------------------------------------------
+
     /**
      * Collection Delegation: Links followers and profiles to the surname.
+     * @param API_Surname $surname
      */
     private function saveCollections(API_Surname $surname): void
     {
@@ -193,6 +206,10 @@ class DB_SurnameMapper extends DB_BaseMapper
         }
     }
 
+    /**
+     * Delete collections.
+     * @param string $surnameID
+     */
     private function deleteCollections(string $surnameID): void
     {
         $this->linkMapper->clear('geni_surname_followers', 'surname_id', $surnameID);

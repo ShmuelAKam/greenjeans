@@ -17,16 +17,19 @@ use ShmuelAKam\Greenjeans\Persistence\Mappers\Data\DB_PhotoImageSizeMapMapper;
 
 /**
  * DB_ProfileMapper
- * Final implementation for the central SDK object.
- * Handles extensive $values mapping and complex collection delegation.
+ * Handles persistence for the API_Profile object. This is the most complex object
+ * in the entire project. That's why it has six sub-mappers (inc. the link-table).
+ * The data is stored in geni_profiles, and a dozen other tables.
+ * API_Profile uses lazy-loading for its collections, so access to them must be
+ * guarded with calls to isLoaded().
  */
 class DB_ProfileMapper extends DB_BaseMapper
 {
-    private DB_EventMapper            $eventMapper;
-    private DB_LinkTableMapper        $linkMapper;
-    private DB_LocationMapper         $locationMapper;
-    private DB_NameMapper             $nameMapper;
-    private DB_PhoneNumberMapper      $phoneMapper;
+    private DB_EventMapper             $eventMapper;
+    private DB_LinkTableMapper         $linkMapper;
+    private DB_LocationMapper          $locationMapper;
+    private DB_NameMapper              $nameMapper;
+    private DB_PhoneNumberMapper       $phoneMapper;
     private DB_PhotoImageSizeMapMapper $sizeMapper;
     private \PDOStatement $queryInsert;
     private \PDOStatement $querySelectIDs;
@@ -42,6 +45,8 @@ class DB_ProfileMapper extends DB_BaseMapper
         $this->nameMapper     = $this->getMapper(DB_NameMapper::class);
         $this->phoneMapper    = $this->getMapper(DB_PhoneNumberMapper::class);
         $this->sizeMapper     = $this->getMapper(DB_PhotoImageSizeMapMapper::class);
+
+        //----------------------------------------
 
         $sql = "INSERT INTO geni_profiles (
             profile_id, guid, name, display_name, first_name, middle_name, last_name, maiden_name, suffix,
@@ -62,11 +67,17 @@ class DB_ProfileMapper extends DB_BaseMapper
         $this->queryInsert = $pdo->prepare($sql);
         $this->queryInsert->bindValue(':run_id', $run_id, PDO::PARAM_INT);
 
+        //----------------------------------------
+        // Get IDs of all sub-objects.
+
         $sql = "SELECT birth_id, death_id, burial_id, baptism_id, residence_id, mugshot_id, location_id
                 FROM geni_profiles WHERE profile_id = :profile_id AND run_id = :run_id";
 
         $this->querySelectIDs = $pdo->prepare($sql);
         $this->querySelectIDs->bindValue(':run_id', $run_id, PDO::PARAM_INT);
+
+        //----------------------------------------
+        // Details are the "about me" texts in various languages.
 
         $sql = "INSERT INTO geni_profile_details (profile_id, locale, detail_strings, run_id)
                 VALUES (:profile_id, :locale, :detail_strings, :run_id)";
@@ -78,7 +89,8 @@ class DB_ProfileMapper extends DB_BaseMapper
     //------------------------------------------------------
 
     /**
-     * Entry point for persistence.
+     * SAVE: Entry point for persistence.
+     * @param API_Profile $profile
      */
     public function save(API_Profile $profile): string
     {
@@ -95,7 +107,9 @@ class DB_ProfileMapper extends DB_BaseMapper
     }
 
     /**
-     * Create logic for Profile.
+     * CREATE logic for Profile.
+     * @param API_Profile $profile
+     * @param bool        $clear
      */
     protected function create(API_Profile $profile, bool $clear): void
     {
@@ -103,6 +117,8 @@ class DB_ProfileMapper extends DB_BaseMapper
         $v         = $profile->makeParamArray(allFields: true, forDB: true);
 
         // 1. Sub-object Creation
+
+        // Events.
         $baptismId = $this->createEvent($v, 'baptism', $profileID);
         $birthId   = $this->createEvent($v, 'birth', $profileID);
         $burialId  = $this->createEvent($v, 'burial', $profileID);
@@ -177,13 +193,21 @@ class DB_ProfileMapper extends DB_BaseMapper
             'nicknames'   => $v['nicknames'] ?? null
         ]);
 
+        // 3. Save collections and list-tables of profile.
+
         $this->saveCollections($profile, $v, clear: $clear);
     }
 
+    /**
+     * READ profile from DB, with optional collections.
+     * @param string $profileID
+     * @param bool $fullRead
+     * @return API_Profile|NULL
+     */
     public function read(string $profileID, bool $fullRead): ?API_Profile
     {
         static $docColumnMap = [
-            'profile_id' => 'id',
+            'profile_id'   => 'id',
             'text_content' => 'text',
         ];
 
@@ -196,45 +220,51 @@ class DB_ProfileMapper extends DB_BaseMapper
 
         $profileRow = $this->mapColumns($profileRow, $docColumnMap);
 
-        if (isset($profileRow['baptism_id']))
+        // Read BMD event sub-objects.
+
+        static $EVENT_NAMES = [ 'baptism', 'birth', 'burial', 'death' ];
+
+        foreach ($EVENT_NAMES as $evenName)
         {
-            $profileRow['baptism'] = $this->eventMapper->readArray($profileRow['baptism_id']);
+            $eventIDName = "{$evenName}_id";
+
+            if (isset($profileRow[$eventIDName]))
+            {
+                $eventID               = $profileRow[$eventIDName];
+                $profileRow[$evenName] = $this->eventMapper->readArray($eventID);
+
+                unset($profileRow [$eventIDName]);
+            }
         }
 
-        if (isset($profileRow['birth_id']))
-        {
-            $profileRow['birth'] = $this->eventMapper->readArray($profileRow['birth_id']);
-        }
-
-        if (isset($profileRow['burial_id']))
-        {
-            $profileRow['burial'] = $this->eventMapper->readArray($profileRow['burial_id']);
-        }
-
-        if (isset($profileRow['death_id']))
-        {
-            $profileRow['death'] = $this->eventMapper->readArray($profileRow['death_id']);
-        }
+        // Read other sub-objects.
 
         if (isset($profileRow['residence_id']))
         {
             $profileRow['current_residence'] = $this->locationMapper->readArray($profileRow['residence_id']);
+            unset($profileRow ['residence_id']);
         }
 
         if (isset($profileRow['location_id']))
         {
             $profileRow['location'] = $this->locationMapper->readArray($profileRow['location_id']);
+            unset($profileRow ['location_id']);
         }
 
         if (isset($profileRow['mugshot_id']))
         {
             $profileRow['mugshot_urls'] = $this->sizeMapper->readArray($profileRow['mugshot_id']);
+            unset($profileRow ['mugshot_id']);
         }
+
+        // Convert nicknames to array.
 
         if (isset($profileRow['nicknames']))
         {
             $profileRow['nicknames'] = explode(',', $profileRow['nicknames']);
         }
+
+        // Read collections and finish process profile's array.
 
         $collections = $this->readCollections($profileID);
 
@@ -244,7 +274,9 @@ class DB_ProfileMapper extends DB_BaseMapper
     }
 
     /**
-     * Update logic: Sub-object replacement pattern.
+     * UPDATE logic: Sub-object replacement pattern.
+     * Object is so complex it's easier to delete and recreate a new one.
+     * @param API_Profile $profile
      */
     protected function update(API_Profile $profile): void
     {
@@ -253,6 +285,10 @@ class DB_ProfileMapper extends DB_BaseMapper
         $this->create($profile, clear: true);
     }
 
+    /**
+     * DELETE profile from DB.
+     * @param string $profileID
+     */
     public function delete(string $profileID): void
     {
         $this->cleanupSubIDs($profileID);
@@ -263,11 +299,18 @@ class DB_ProfileMapper extends DB_BaseMapper
     }
 
     //------------------------------------------------------
+    // Functions to process sub-objects and link-table collections.
 
     /**
-     * @param API_Profile $profile
-     * @param array <string, string|mixed> $profileVals
-     * @param bool $clear
+     * Save collections and list-tables of profile.
+     * This is done by delegation to the sub-mappers not already called, and by
+     * the link-table mapper.
+     * @param API_Profile  $profile  Profile object.
+     * @param array <string, string|mixed> $profileVals Array of profile values,
+     *                               created by API_Profile::makeParamArray
+     * @param bool         $clear    Not used. This object is so complex that
+     *                               when doing an update, it is first deleted,
+     *                               and created from scratch.
      */
     private function saveCollections(API_Profile $profile, array $profileVals, bool $clear): void
     {
@@ -305,43 +348,32 @@ class DB_ProfileMapper extends DB_BaseMapper
         $this->linkMapper->save('geni_profile_unions', 'profile_id', $profileID, 'union_id', $profileVals ['unions'] ?? [], true);
         $this->linkMapper->save('geni_profile_projects', 'profile_id', $profileID, 'project_id', $profileVals ['projects'] ?? [], true);
 
+        // The following collections are NOT always loaded. So they must be guarded
+        // with isLoaded, to avoid making an API call.
+
         if ($profile->isLoaded('documents'))
         {
-            $this->linkMapper->save(
-                'geni_profile_documents',
-                'profile_id',
-                $profileID,
-                'doc_id',
-                $profile->getDocuments()->getListIDs(),
-                true,
-            );
+            $docIDs = $profile->getDocuments()->getListIDs();
+            $this->linkMapper->save('geni_profile_documents', 'profile_id', $profileID, 'doc_id', $docIDs, true);
         }
 
         if ($profile->isLoaded('photos'))
         {
-            $this->linkMapper->save(
-                'geni_profile_photos',
-                'profile_id',
-                $profileID,
-                'photo_id',
-                $profile->getPhotos()->getListIDs(),
-                true,
-            );
+            $photoIDs = $profile->getPhotos()->getListIDs();
+            $this->linkMapper->save('geni_profile_photos', 'profile_id', $profileID, 'photo_id', $photoIDs, true);
         }
 
         if ($profile->isLoaded('videos'))
         {
-            $this->linkMapper->save(
-                'geni_profile_videos',
-                'profile_id',
-                $profileID,
-                'video_id',
-                $profile->getVideos()->getListIDs(),
-                true,
-            );
+            $videoIDs = $profile->getVideos()->getListIDs();
+            $this->linkMapper->save('geni_profile_videos', 'profile_id', $profileID, 'video_id', $videoIDs, true);
         }
     }
 
+    /**
+     * Delete all collections.
+     * @param string $profileID
+     */
     private function deleteCollections(string $profileID): void
     {
         $this->phoneMapper->deleteAll($profileID);
@@ -359,6 +391,7 @@ class DB_ProfileMapper extends DB_BaseMapper
     }
 
     /**
+     * Read all collections.
      * @param string $profileID
      * @return array <string, string|mixed>
      */
@@ -497,6 +530,10 @@ class DB_ProfileMapper extends DB_BaseMapper
         return $collections;
     }
 
+    /**
+     * Delete sub-objects (mostly events).
+     * @param string $profileID
+     */
     private function cleanupSubIDs(string $profileID): void
     {
         $this->executeWithBinds($this->querySelectIDs, ['profile_id' => $profileID]);
@@ -544,10 +581,12 @@ class DB_ProfileMapper extends DB_BaseMapper
     }
 
     /**
+     * Create event sub-object for profile.
      * @param array <string, string|array<string, string>> $profileParams
-     * @param string $eventName
+     * @param string $eventName  Name of event field within the profile object's
+     *                           array ($profileParams).
      * @param string $profileID
-     * @return int|NULL
+     * @return int|NULL  ID of created event (or null).
      */
     private function createEvent(array $profileParams, string $eventName, string $profileID): ?int
     {

@@ -60,6 +60,7 @@ class DB_MapperFactory
     /**
      * Returns the correct mapper based on the provided class name (or object).
      * @param string|object $target FQCN API Class-name or object to get mapper for.
+     * @return mixed Mapper object.
      */
     public function getMapper(string|object $target): mixed
     {

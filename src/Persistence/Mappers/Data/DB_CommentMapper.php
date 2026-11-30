@@ -8,8 +8,8 @@ use ShmuelAKam\Greenjeans\Persistence\Mappers\Core\DB_BaseMapper;
 
 /**
  * DB_CommentMapper
- * Handles persistence for the API_Comment sub-object.
- * Sub-objects use INT AUTO_INCREMENT IDs and are stored in geni_comments.
+ * Handles persistence for the API_Comment sub-object, stored in geni_comments.
+ * Sub-object tables use INT AUTO_INCREMENT IDs.
  */
 class DB_CommentMapper extends DB_BaseMapper
 {
@@ -36,10 +36,10 @@ class DB_CommentMapper extends DB_BaseMapper
     }
 
     /**
-     * Persist a new comment.
+     * CREATE: Persist a new comment.
      * @param API_Comment $comment
      * @param string      $ownerID ID string of object that is commented on.
-     * @return int        The generated ID.
+     * @return int        The comment's generated ID.
      */
     public function create(API_Comment $comment, string $ownerID): int
     {
@@ -54,7 +54,7 @@ class DB_CommentMapper extends DB_BaseMapper
     }
 
     /**
-     * Read a comment by its internal INT ID.
+     * READ a comment by its internal INT ID.
      * @param int $id
      * @return API_Comment|NULL
      */
@@ -73,7 +73,7 @@ class DB_CommentMapper extends DB_BaseMapper
     }
 
     /**
-     * Delete a comment by its internal INT ID.
+     * DELETE a comment by its internal INT ID.
      * @param int $id
      */
     public function delete(int $id): void
@@ -82,6 +82,7 @@ class DB_CommentMapper extends DB_BaseMapper
     }
 
     //------------------------------------------------------
+    // Functions to bulk handle comments belonging to specific object.
 
     /**
      * Save array of comments belonging to object.
@@ -105,6 +106,7 @@ class DB_CommentMapper extends DB_BaseMapper
      */
     public function readAll(string $ownerID): array
     {
+        // Order by created_at.
         $rows = $this->readAllBy('owner_id', $ownerID, 'created_at');
 
         return array_map(fn($row) => API_Comment::newFromArray($row), $rows);

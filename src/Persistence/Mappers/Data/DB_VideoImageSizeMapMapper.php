@@ -9,8 +9,11 @@ use ShmuelAKam\Greenjeans\Persistence\Mappers\Core\DB_BaseMapper;
 
 /**
  * DB_VideoImageSizeMapMapper
- * Handles persistence for the API_VideoImageSizeMap sub-object.
- * Stores the various preview/thumbnail URLs associated with a Video.
+ * Handles persistence for the API_VideoImageSizeMap sub-object. Stored in
+ * geni_video_sizes. {@link API_Video} has a member called $sizes of this type.
+ * This object stores URLs for the various video image sizes. The ID used
+ * throughout the class is an internal AUTO_INCREMENT ID created when the object
+ * is persisted.
  */
 class DB_VideoImageSizeMapMapper extends DB_BaseMapper
 {
@@ -45,7 +48,7 @@ class DB_VideoImageSizeMapMapper extends DB_BaseMapper
     }
 
     /**
-     * Persist a new video size map.
+     * CREATE: Persist a new video size map.
      * @param API_VideoImageSizeMap $sizeMap
      * @return int The generated ID.
      */
@@ -65,11 +68,11 @@ class DB_VideoImageSizeMapMapper extends DB_BaseMapper
     }
 
     /**
-     * Read a video size map by its internal INT ID.
+     * READ a video size map by its internal INT ID.
      * @param int $id
      * @return API_VideoImageSizeMap|NULL
      */
-    public function read(int|string $id): ?API_VideoImageSizeMap
+    public function read(int $id): ?API_VideoImageSizeMap
     {
         $sizeArray = $this->readArray($id);
 
@@ -77,13 +80,15 @@ class DB_VideoImageSizeMapMapper extends DB_BaseMapper
     }
 
     /**
-     * Delete a size map record.
+     * DELETE a size map record.
      * @param int $id
      */
     public function delete(int $id): void
     {
         $this->deleteById($id);
     }
+
+    //------------------------------------------------------
 
     /**
      * Read a video size map by its internal INT ID.

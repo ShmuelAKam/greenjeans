@@ -9,8 +9,11 @@ use ShmuelAKam\Greenjeans\Persistence\Mappers\Core\DB_BaseMapper;
 
 /**
  * DB_DocumentImageSizeMapMapper
- * Handles persistence for the API_DocumentImageSizeMap sub-object.
- * Stores URLs for various document image sizes.
+ * Handles persistence for the API_DocumentImageSizeMap sub-object. Stored in
+ * geni_document_sizes. {@link API_Document} has a member called $sizes of this type.
+ * This object stores URLs for the various document image sizes. The ID used
+ * throughout the class is an internal AUTO_INCREMENT ID created when the object
+ * is persisted.
  */
 class DB_DocumentImageSizeMapMapper extends DB_BaseMapper
 {
@@ -41,7 +44,7 @@ class DB_DocumentImageSizeMapMapper extends DB_BaseMapper
     }
 
     /**
-     * Persist a new document size map.
+     * CREATE: Persist a new document size map.
      * @param API_DocumentImageSizeMap $sizeMap
      * @return int The generated ID.
      */
@@ -57,7 +60,7 @@ class DB_DocumentImageSizeMapMapper extends DB_BaseMapper
     }
 
     /**
-     * Read a document size map by its internal INT ID.
+     * READ a document size map by its internal INT ID.
      * @param int $id
      * @return API_DocumentImageSizeMap|NULL
      */
@@ -100,7 +103,7 @@ class DB_DocumentImageSizeMapMapper extends DB_BaseMapper
     }
 
     /**
-     * Delete a size map record.
+     * DELETE a size map record.
      * @param int $id
      */
     public function delete(int $id): void

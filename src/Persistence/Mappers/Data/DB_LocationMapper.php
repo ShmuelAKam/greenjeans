@@ -9,7 +9,8 @@ use ShmuelAKam\Greenjeans\Persistence\Mappers\Core\DB_BaseMapper;
 
 /**
  * DB_LocationMapper
- * Handles persistence for the API_Location sub-object.
+ * Handles persistence for the API_Location sub-object. Stores in geni_locations.
+ * Sub-object tables use INT AUTO_INCREMENT IDs.
  */
 class DB_LocationMapper extends DB_BaseMapper
 {
@@ -51,7 +52,7 @@ class DB_LocationMapper extends DB_BaseMapper
     }
 
     /**
-     * Persist a new location.
+     * CREATE: Persist a new location.
      * @param API_Location $location
      * @return int The generated ID.
      */
@@ -79,7 +80,7 @@ class DB_LocationMapper extends DB_BaseMapper
     }
 
     /**
-     * Read a location by its internal INT ID.
+     * READ a location by its internal INT ID.
      * @param int $id
      * @return API_Location|NULL
      */
@@ -91,7 +92,7 @@ class DB_LocationMapper extends DB_BaseMapper
     }
 
     /**
-     * Delete a location record.
+     * DELETE a location record.
      * @param int $id
      */
     public function delete(int $id): void

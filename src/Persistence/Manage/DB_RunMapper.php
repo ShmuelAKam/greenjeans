@@ -31,7 +31,6 @@ class DB_RunMapper
      */
     private int     $clientID;
 
-
     /**
      * @var int     Epoch time. Kept for maintanence and to calculate duration.
      */
@@ -57,10 +56,9 @@ class DB_RunMapper
      */
     public function __construct(PDO $pdo, int $clientID)
     {
-        $this->pdo       = $pdo;
-        $this->clientID  = $clientID;
-
-        $this->runID     = $this->create();
+        $this->pdo      = $pdo;
+        $this->clientID = $clientID;
+        $this->runID    = $this->create();
 
         $this->profileID = $this->findProfileID();
     }

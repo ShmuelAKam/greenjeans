@@ -11,14 +11,21 @@ use ShmuelAKam\Greenjeans\Persistence\Mappers\Core\DB_BaseMapper;
 
 /**
  * DB_EventMapper
- * Handles persistence for the API_Event sub-object.
+ * Handles persistence for the API_Event sub-object. Stored in geni_dates.
  * Delegates Date and Location persistence to their respective mappers.
+ * Sub-object tables use INT AUTO_INCREMENT IDs.
  */
 class DB_EventMapper extends DB_BaseMapper
 {
+    // Sub-mappers.
+
     private DB_DateMapper     $dateMapper;
     private DB_LocationMapper $locationMapper;
     private PDOStatement $queryInsert;
+
+    /**
+     * @var \PDOStatement Select IDs of sub-objects (so they can be deleted).
+     */
     private PDOStatement $querySelectIDs;
 
     public function __construct(PDO $pdo, int $run_id)
@@ -28,11 +35,15 @@ class DB_EventMapper extends DB_BaseMapper
         $this->dateMapper     = $this->getMapper(DB_DateMapper::class);
         $this->locationMapper = $this->getMapper(DB_LocationMapper::class);
 
+        //----------------------------------------
+
         $sql = "INSERT INTO geni_events (owner_id, name, description, date_id, location_id, run_id)
                 VALUES (:owner_id, :name, :description, :date_id, :location_id, :run_id)";
 
         $this->queryInsert = $pdo->prepare($sql);
         $this->queryInsert->bindValue(':run_id', $run_id, PDO::PARAM_INT);
+
+        //----------------------------------------
 
         $sql = "SELECT date_id, location_id FROM geni_events WHERE id = :id AND run_id = :run_id";
 
@@ -51,7 +62,7 @@ class DB_EventMapper extends DB_BaseMapper
     }
 
     /**
-     * Create: Persist sub-objects first, then insert parent with returned IDs.
+     * CREATE: Persist sub-objects first, then insert parent with returned IDs.
      * @param API_Event $event
      * @return int The generated event ID.
      */
@@ -85,7 +96,7 @@ class DB_EventMapper extends DB_BaseMapper
     }
 
     /**
-     * Read: Fetch event and hydrate sub-objects via their mappers.
+     * READ: Fetch event and hydrate sub-objects via their mappers.
      * @param int $id
      * @return API_Event|NULL
      */
@@ -99,10 +110,7 @@ class DB_EventMapper extends DB_BaseMapper
             return null;
         }
 
-        unset($rowArray ['id']);
-        unset($rowArray ['owner_id']);
-        unset($rowArray ['run_id']);
-
+        // Create sub-objects (if any) from sub-object arrays.
         $date     = null;
         $location = null;
 
@@ -116,7 +124,7 @@ class DB_EventMapper extends DB_BaseMapper
             $location = API_Location::newFromArray($rowArray['location']);
         }
 
-        // Construct using factory-style logic compatible with the constructor
+        // Use constructor to create object.
         return new API_Event($rowArray['name'], $rowArray['description'], $date, $location);
     }
 
@@ -129,6 +137,7 @@ class DB_EventMapper extends DB_BaseMapper
     {
         $row = parent::readArray($id);
 
+        // Remove metadata.
         unset($row ['id']);
         unset($row ['owner_id']);
         unset($row ['run_id']);
@@ -154,7 +163,7 @@ class DB_EventMapper extends DB_BaseMapper
     }
 
     /**
-     * Delete: Fetch sub-object IDs, delete parent, then delete sub-objects.
+     * DELETE: Fetch sub-object IDs, delete parent, then delete sub-objects.
      * @param int $id
      */
     public function delete(int $id): void
@@ -185,6 +194,7 @@ class DB_EventMapper extends DB_BaseMapper
     }
 
     //------------------------------------------------------
+    // Functions to bulk handle comments belonging to specific object.
 
     /**
      * Save array of events belonging to owner (Profile or Union object).
@@ -218,10 +228,13 @@ class DB_EventMapper extends DB_BaseMapper
     }
 
     /**
-     * Read all events belonging to owner (Profile or Union object).
+     * Read all events belonging to owner (a Profile or Union object).
      * Returns an array of API_Event objects sorted chronologically by date.
      *
-     * @param  string $ownerID
+     * This function reads the event rows one at a time, because the readArray
+     * function in this class, also reads the arrays of the sub-objects (date and
+     * location).
+     * @param  string $ownerID   ID of Profile or Union.
      * @return array <API_Event> Array of API_Event objects (or empty array).
      */
     public function readAll(string $ownerID): array
@@ -232,10 +245,6 @@ class DB_EventMapper extends DB_BaseMapper
         foreach ($eventIDs as $eventID)
         {
             $eventArray = $this->readArray($eventID);
-
-            unset($eventArray ['id']);
-            unset($eventArray ['owner_id']);
-            unset($eventArray ['run_id']);
 
             $events [] = API_Event::newFromArray($eventArray);
         }

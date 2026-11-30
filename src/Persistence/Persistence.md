@@ -79,7 +79,15 @@ Foundational classes shared across the mapper hierarchy:
 
 ## 4. Child PODO Mappers (`ShmuelAKam\Greenjeans\Persistence\Mappers\Data`)
 
-Specialized mappers responsible for persisting and hydrating passive `Api\Data` sub-objects and attached metadata rows owned by parent entities. These mappers are invoked internally by top-level mappers rather than called directly:
+Specialized mappers responsible for persisting and hydrating passive `Api\Data` sub-objects and attached metadata rows owned by parent entities.
+
+- These mappers are invoked internally by top-level mappers rather than called directly.
+
+- The IDs of the entities from these mappers are INT AUTO_INCREMENT, because they have no "real" ID of their own, from the Geni server.
+
+- None of these sub-mappers have an UPDATE operation, because it is simpler to replace the entity (delete & insert), because their IDs are internal.
+
+- These entities are often part of a collection in the higher-level object (e..g all the comments on a document), and handled as a group (`createAll`, `readAll`, `clearAll`).
 
 ### Genealogical & Contact Sub-Object Mappers
 

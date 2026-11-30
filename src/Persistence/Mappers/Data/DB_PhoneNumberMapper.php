@@ -9,8 +9,8 @@ use ShmuelAKam\Greenjeans\Persistence\Mappers\Core\DB_BaseMapper;
 
 /**
  * DB_PhoneNumberMapper
- * Handles persistence for the API_PhoneNumber sub-object.
- * Sub-objects use INT AUTO_INCREMENT IDs and are stored in geni_phone_numbers.
+ * Handles persistence for API_PhoneNumber sub-objects. Stored in geni_phone_numbers.
+ * Sub-object tables use INT AUTO_INCREMENT IDs.
  */
 class DB_PhoneNumberMapper extends DB_BaseMapper
 {
@@ -32,16 +32,9 @@ class DB_PhoneNumberMapper extends DB_BaseMapper
     }
 
     /**
-     * Save logic for sub-objects.
-     */
-    public function save(API_PhoneNumber $phoneNumber, string $ownerID): int
-    {
-        return $this->create($phoneNumber, $ownerID);
-    }
-
-    /**
-     * Persist a new phone number.
+     * CREATE: Persist a new phone number.
      * @param API_PhoneNumber $phoneNumber
+     * @param string          $ownerID
      * @return int The generated ID.
      */
     public function create(API_PhoneNumber $phoneNumber, string $ownerID): int
@@ -58,7 +51,7 @@ class DB_PhoneNumberMapper extends DB_BaseMapper
     }
 
     /**
-     * Read a phone number by its internal INT ID.
+     * READ a phone number by its internal INT ID.
      * @param int $id
      * @return API_PhoneNumber|NULL
      */
@@ -70,7 +63,7 @@ class DB_PhoneNumberMapper extends DB_BaseMapper
     }
 
     /**
-     * Delete a phone number record.
+     * DELETE a phone number record.
      * @param int $id
      */
     public function delete(int $id): void
@@ -79,6 +72,7 @@ class DB_PhoneNumberMapper extends DB_BaseMapper
     }
 
     //------------------------------------------------------
+    // Functions to bulk handle comments belonging to specific object.
 
     /**
      * Save array of phone numbers belonging to object.

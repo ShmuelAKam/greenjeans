@@ -7,8 +7,14 @@ use ShmuelAKam\Greenjeans\Persistence\Mappers\Core\DB_BaseMapper;
 use ShmuelAKam\Greenjeans\Persistence\Mappers\Core\DB_LinkTableMapper;
 
 /**
- * DB_TagMapper
- * Handles persistence for Media Tags (linking profiles to photos/videos/docs).
+ * DB_TagMapper.
+ * Handles persistence for Media Tags (linking profiles to docs/photos/videos).
+ * Stored in geni_media_tags
+ *
+ * There is NO API_Tag type, because it is a simple array (of profile-IDs). But
+ * it does have a mapper, because this tags are used by three object types.
+ * Having a mapper prevents duplicate code. Each of the functions is just a
+ * direct call to the DB_LinkTableMapper.
  */
 class DB_TagMapper extends DB_BaseMapper
 {
@@ -22,13 +28,31 @@ class DB_TagMapper extends DB_BaseMapper
     }
 
     /**
-     * Create a single tag.
+     * CREATE a single tag.
      */
     public function save(string $profileID, string $ownerID): void
     {
         $tagArray = [ $profileID => true];
         $this->linkMapper->save('geni_media_tags', 'owner_id', $ownerID, 'profile_id', $tagArray, false);
     }
+
+    /**
+     * DELETE a single tag.
+     */
+    public function delete(string $profileID, string $ownerID): void
+    {
+        $this->linkMapper->clearRow(
+            'geni_media_tags',
+            'owner_id',
+            $ownerID,
+            'profile_id',
+            $profileID,
+            false,
+        );
+    }
+
+    //------------------------------------------------------
+    // Functions to bulk handle comments belonging to specific object.
 
     /**
      * CREATE set of tags for a specific media object.
@@ -63,5 +87,20 @@ class DB_TagMapper extends DB_BaseMapper
     public function deleteAll(string $ownerID): void
     {
         $this->deleteBy('owner_id', $ownerID);
+    }
+
+    //------------------------------------------------------
+
+    /**
+     * READ all tags for a specific PROFILE.
+     * @param string $taggedProfile Profile-ID person we are looking for.
+     * @return array <string> IDs of ALL objects (of all media types) that the
+     *                        person is tagged in. Each ID also identifies the
+     *                        specific object type, with the object type in the
+     *                        ID: profile-ID, document-ID...
+     */
+    public function readByProfile(string $taggedProfile): array
+    {
+        return $this->linkMapper->readCol('geni_media_tags', 'profile_id', $taggedProfile, 'owner_id');
     }
 }

@@ -9,7 +9,8 @@ use ShmuelAKam\Greenjeans\Persistence\Mappers\Core\DB_BaseMapper;
 
 /**
  * DB_DateMapper
- * Handles persistence for the API_Date sub-object.
+ * Handles persistence for the API_Date sub-object. Stored in geni_dates.
+ * Sub-object tables use INT AUTO_INCREMENT IDs.
  */
 class DB_DateMapper extends DB_BaseMapper
 {
@@ -47,7 +48,7 @@ class DB_DateMapper extends DB_BaseMapper
     }
 
     /**
-     * Persist a new date.
+     * CREATE: Persist a new date.
      * @param API_Date $date
      * @param string   $ownerID ID string of object that owns this date.
      * @return int     The generated ID.
@@ -78,7 +79,7 @@ class DB_DateMapper extends DB_BaseMapper
     }
 
     /**
-     * Read a date by its internal INT ID.
+     * READ a date by its internal INT ID.
      * @param int $id
      * @return API_Date|NULL
      */
@@ -90,7 +91,7 @@ class DB_DateMapper extends DB_BaseMapper
     }
 
     /**
-     * Delete a date record.
+     * DELETE a date record.
      * @param int $id
      */
     public function delete(int $id): void

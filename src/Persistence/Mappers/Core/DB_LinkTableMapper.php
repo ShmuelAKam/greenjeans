@@ -49,8 +49,9 @@ class DB_LinkTableMapper extends DB_BaseMapper
      *
      * @param 'insert'|'select'|'row'|'clear'|'count' $type The SQL operation type.
      * @param string  $table     Table name
-     * @param string  $c1        Key   column to operate by.
-     * @param string  $c2        Value column to insert or select.
+     * @param string  $keyCol    Key   column to operate by.
+     * @param string  $valCol    Value column to insert, select or delete.
+     * @param string  $valValue  Value in value column to operate by.
      * @param string  $orderBy   Sort  column, for sequences.
      * @param string  $orderDir  Sort  order: 'DESC' or 'ASC'
      * @return PDOStatement
@@ -58,14 +59,15 @@ class DB_LinkTableMapper extends DB_BaseMapper
     private function getCachedStmt(
         string  $type,
         string  $table,
-        string  $c1,
-        string  $c2 = '',
+        string  $keyCol,
+        string  $valCol = '',
+        string  $valValue = '',
         ?string $orderBy = null,
         string  $orderDir = 'ASC',
     ): PDOStatement {
 
         $dirKey = strtoupper($orderDir) === 'DESC' ? 'DESC' : 'ASC';
-        $key    = "{$type}_{$table}_{$c1}_{$c2}";
+        $key    = "{$type}_{$table}_{$keyCol}_{$valCol}";
 
         if ($orderBy !== null)
         {
@@ -88,11 +90,12 @@ class DB_LinkTableMapper extends DB_BaseMapper
                 // Get SQL statement for current parameters. This is an internal
                 // function, so no 'SQL insertion' is possible.
 
-                'insert' => "INSERT INTO `$table` (`$c1`, `$c2`, run_id) VALUES (:key, :val, :run_id)",
-                'select' => "SELECT `$c2` FROM `$table` WHERE `$c1` = :key AND run_id = :run_id {$orderClause}",
-                'row'    => "SELECT *     FROM `$table` WHERE `$c1` = :key AND run_id = :run_id {$orderClause}",
-                'clear'  => "DELETE       FROM `$table` WHERE `$c1` = :key AND run_id = :run_id",
-                'count'  => "SELECT COUNT(*) FROM `$table` WHERE `$c1` = :key AND run_id = :run_id",
+                'insert' => "INSERT INTO `$table` (`$keyCol`, `$valCol`, run_id) VALUES (:key, :val, :run_id)",
+                'select' => "SELECT `$valCol` FROM `$table` WHERE `$keyCol` = :key AND run_id = :run_id {$orderClause}",
+                'row'    => "SELECT *         FROM `$table` WHERE `$keyCol` = :key AND run_id = :run_id {$orderClause}",
+                'clear'  => "DELETE           FROM `$table` WHERE `$keyCol` = :key AND run_id = :run_id",
+                'remove' => "DELETE           FROM `$table` WHERE `$keyCol` = :key AND `$valCol` = :val AND run_id = :run_id",
+                'count'  => "SELECT COUNT(*)  FROM `$table` WHERE `$keyCol` = :key AND run_id = :run_id",
             };
 
             $stmt = $this->getPDO()->prepare($sql);
@@ -105,10 +108,12 @@ class DB_LinkTableMapper extends DB_BaseMapper
     }
 
     //------------------------------------------------------
-    // Crud operations that use cached stmt objects.
+    // CRUD operations that use cached stmt objects.
 
     /**
-     * CREATE /UPDATE: Set values to link table, with optional delete first.
+     * CREATE /UPDATE: Set values to link table, with optional delete first. Can
+     *                 be used for both arrays and single items (by putting it
+     *                 in array).
      *
      * @param string  $table  Name of table.
      * @param string  $keyCol Key   column
@@ -220,11 +225,11 @@ class DB_LinkTableMapper extends DB_BaseMapper
         string  $keyCol,
         string  $key,
         string  $valCol,
-        ?string $orderBy  = null,
+        ?string $orderBy = null,
         string  $orderDir = 'ASC',
     ): array {
         $sortCol = $orderBy ?? $valCol;
-        $stmt    = $this->getCachedStmt('select', $table, $keyCol, $valCol, $sortCol, $orderDir);
+        $stmt    = $this->getCachedStmt('select', $table, $keyCol, $valCol, '', $sortCol, $orderDir);
 
         $this->executeWithBinds($stmt, [':key' =>$key]);
 
@@ -245,10 +250,10 @@ class DB_LinkTableMapper extends DB_BaseMapper
         string  $table,
         string  $keyCol,
         string  $key,
-        ?string $orderBy  = null,
+        ?string $orderBy = null,
         string  $orderDir = 'ASC',
     ): array {
-        $stmt = $this->getCachedStmt('row', $table, $keyCol, '', $orderBy, $orderDir);
+        $stmt = $this->getCachedStmt('row', $table, $keyCol, '', '', $orderBy, $orderDir);
 
         $this->executeWithBinds($stmt, [':key' =>$key]);
 
@@ -267,5 +272,22 @@ class DB_LinkTableMapper extends DB_BaseMapper
         $stmt = $this->getCachedStmt('clear', $table, $keyCol);
 
         $this->executeWithBinds($stmt, [':key' =>$key]);
+    }
+
+    /**
+     * DELETE: Remove SINGLE row from link-table based on two values, i.e. if a
+     *         simple link, by both columns.
+     *
+     * @param string $table  Name of table.
+     * @param string $keyCol Column containing key.
+     * @param string $key    Key value.
+     * @param string $rowCol Column to select by.
+     * @param string $rowVal Value  to select by.
+     */
+    public function clearRow(string $table, string $keyCol, string $key, string $rowCol, string $rowVal): void
+    {
+        $stmt = $this->getCachedStmt('remove', $table, $keyCol, $rowCol, $rowVal);
+
+        $this->executeWithBinds($stmt, [ ':key' =>$key, ':val' => $rowVal ]);
     }
 }

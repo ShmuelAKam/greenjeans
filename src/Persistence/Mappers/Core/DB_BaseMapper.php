@@ -6,17 +6,71 @@ use PDO;
 use PDOStatement;
 use ShmuelAKam\Greenjeans\Persistence\Manage\DB_Persistor;
 
+/**
+ * Base class for all mappers.
+ * Each mapper refers to a single main table**, with a specific ID column.
+ * Defines generic behavior for the table with functions to select a row, delete
+ * a row, and check if a row exists. All other query statements go into two cache
+ * arrays. The key for the array is determined by the exact query type and the
+ * relevant column(s).
+ *
+ * The first  cache ::$dynamicStmts
+ *      The statement queries in this cache refer to various operations on the
+ *      specific table. Mostly those that do NOT refer to the ID column.
+ *
+ * The second cache ::$countTableStmts Count rows in ANY table, using any column.
+ *      This is used with regard to sub-tables. Because these queries can refer
+ *      to any table, they are part of a static cache, so they can be reused by
+ *      other mappers.
+ *
+ * ** Higher-level objects, that have additional related tables, delegate the work
+ *    on them to sub-mappers. These sub-mappers are members of these class.
+ */
 abstract class DB_BaseMapper
 {
+    /**
+     * @var \PDO This is the global PDO object used throughout the package.
+     */
     private PDO    $pdo;
-    private int    $run_id;
+
+    /**
+     * @var int run_ID defined at the beginning of the run. Is used throughout
+     *          the persistence layer to define a "unit of work".
+     */
+    private int    $runID;
+
+    /**
+     * @var string  Name of main table for this mapper. Mappers of PODOs have only
+     *              one table. While the higher level objects, typically also
+     *              relate to various link tables.
+     */
     protected string $tableName;
+
+    /**
+     * @var string  Name of column holding the table's primary ID.
+     */
     protected string $idColumn;
+
+    /**
+     * @var \PDOStatement Check if value exists in table.
+     */
     private PDOStatement $queryExists;
+
+    /**
+     * @var \PDOStatement Delete row.
+     */
     private PDOStatement $queryDeleteById;
+
+    /**
+     * @var \PDOStatement Select row.
+     */
     private PDOStatement $querySelect;
 
-    /** @var array <string, \PDOStatement>
+    //--------------------------------------------------------------
+    // Two caches of prepared statements for the table.
+
+    /**
+     * @var array <string, \PDOStatement>
      * Cache for all dynamic column queries.
      * The array key format is: {$table}:{$column}
      */
@@ -31,14 +85,16 @@ abstract class DB_BaseMapper
      */
     private static array $countTableStmts = [];
 
+    //--------------------------------------------------------------
+
     /**
      * Constructor.
      * @param PDO    $pdo     Global PDO used throughout the persistence layer.
      * @param int    $run_id  defined at the beginning of the run. It is used
      *                        throughout the persistence layer to define a "unit
      *                        of work".
-     * @param string $tableName
-     * @param string $idColumn
+     * @param string $tableName  Name of main table for this mapper.
+     * @param string $idColumn   Primary ID column of the table.
      */
     protected function __construct(PDO $pdo, int $run_id, string $tableName, string $idColumn)
     {
@@ -47,24 +103,31 @@ abstract class DB_BaseMapper
         $this->tableName = $tableName;
         $this->idColumn  = $idColumn;
 
+        // Create basic statements for table.
+
         if ($tableName != '')
         {
+            // The only mapper that does NOT have a table name is the DB_LinkTableMapper.
+            // It does NOT need these predefined queries, as it has it's own cache.
+
             // 1. Primary EXISTS
             $sql               = "SELECT 1 FROM `$tableName` WHERE `$idColumn` = :val AND run_id = :run_id LIMIT 1";
             $this->queryExists = $pdo->prepare($sql);
 
             // 2. Primary DELETE
-            $sql                   = "DELETE FROM `$tableName` WHERE `$idColumn` = :val AND run_id = :run_id";
+            $sql = "DELETE FROM `$tableName` WHERE `$idColumn` = :val AND run_id = :run_id";
+
             $this->queryDeleteById = $pdo->prepare($sql);
 
             // 3. Select a full row.
-            $sql               = "SELECT * FROM `$tableName` WHERE `$idColumn` = :val AND run_id = :run_id LIMIT 1";
+            $sql = "SELECT * FROM `$tableName` WHERE `$idColumn` = :val AND run_id = :run_id LIMIT 1";
+
             $this->querySelect = $pdo->prepare($sql);
         }
     }
 
     /**
-     * Primary Shortcut: Check if a record exists by the main ID column.
+     * Check if a record exists by the main ID column.
      */
     protected function exists(mixed $id): bool
     {
@@ -74,7 +137,8 @@ abstract class DB_BaseMapper
     }
 
     /**
-     * Primary Shortcut: Delete a record by the main ID column.
+     * Delete a record by the main ID column.
+     * @param mixed $id ID of single row to delete.
      */
     public function deleteById(mixed $id): void
     {
@@ -88,7 +152,10 @@ abstract class DB_BaseMapper
 
     /**
      * Generic Delete: Delete rows where $column = $value.
-     * Useful for cleaning up child collections.
+     * Useful for cleaning up child collections that have a single value (i.e.
+     * NOT a link-table).
+     * @param string $column  ANY column in the table.
+     * @param mixed  $value   Requested column value.
      */
     public function deleteBy(string $column, mixed $value): void
     {
@@ -99,8 +166,11 @@ abstract class DB_BaseMapper
     }
 
     /**
-     * Generic Count: Count rows where $column = $value.
-     * Useful for checking relationship density (e.g., photos in an album).
+     * Generic Count: Count rows where $column = $value. This query can NOT be made
+     * generic, because the column-name is itself a parameter.  Useful for checking
+     * relationship density (e.g. profiles in a project).
+     * @param string $column  ANY column in the table.
+     * @param mixed  $value   Requested column value.
      */
     public function countBy(string $column, mixed $value): int
     {
@@ -108,17 +178,18 @@ abstract class DB_BaseMapper
         $stmt = $this->getPDO()->prepare($sql);
 
         $this->executeWithBinds($stmt, [':val' => $value]);
+
         return (int) $stmt->fetchColumn();
     }
 
     /**
      * Counts rows in a generic table and column. Because this function uses
      * generic TABLE and column names, it caches its statements in a dedicates
-     * table ($countTableStmts) that uses "{table}:{column}" as its key.
-     * @param string $table
-     * @param string $column
-     * @param mixed  $value
-     * @return int
+     * table {@see ::$countTableStmts} that uses "{table}:{column}" as its key.
+     * @param string $table   Table name.
+     * @param string $column  ANY column in the table.
+     * @param mixed  $value   Requested column value.
+     * @return int   Number of rows found.
      */
     public function countTableRows(string $table, string $column, mixed $value): int
     {
@@ -141,6 +212,13 @@ abstract class DB_BaseMapper
         return (int) $stmt->fetchColumn();
     }
 
+    /**
+     * Check if table has at least one row for the value.
+     * @param string $table   Table name.
+     * @param string $column  ANY column in the table.
+     * @param mixed  $value   Requested column value.
+     * @return bool  TRUE when rows found.
+     */
     protected function tableHasRows(string $table, string $column, mixed $value): bool
     {
         return ($this->countTableRows($table, $column, $value) > 0);
@@ -161,18 +239,16 @@ abstract class DB_BaseMapper
     }
 
     //------------------------------------------------------
+    // Returns raw associative arrays.
 
-    /*
-     * Returns raw associative arrays.
-     */
     /**
-     * Generic Read: Fetch all rows where $column =$value.
+     * Generic Read: Fetch ALL rows where $column = $value.
      * Optional $orderBy parameter ensures deterministic sorting.
-     * @param string $column
-     * @param mixed $value
-     * @param string $orderBy
-     * @param string $orderDir
-     * @return array <array <string, string>>
+     * @param string      $column    ANY column in the table.
+     * @param mixed       $value     Requested column value.
+     * @param string|null $orderBy   Optional column to sort by (defaults to$targetCol).
+     * @param string      $orderDir  Sort direction ('ASC' or 'DESC').
+     * @return array <array <string, string|int>> Array of rows.
      */
     protected function readAllBy(
         string  $column,
@@ -202,8 +278,10 @@ abstract class DB_BaseMapper
     }
 
     /**
-     * Generic Read Column: Fetch a single specified column for all rows where $column =$value.
-     * Optional $orderBy parameter ensures deterministic sorting (defaults to$targetCol if not provided).
+     * Generic Read Column: Fetch a single specified column for all rows where
+     * $column = $value. Optional $orderBy parameter ensures deterministic sorting
+     * (defaults to $targetCol if not provided).
+     *
      * Returns a flat array of column values.
      *
      * @param string      $column    The WHERE clause column name.
@@ -260,7 +338,12 @@ abstract class DB_BaseMapper
     //------------------------------------------------------
 
     /**
-     * Internal manager for the dynamic statement cache.
+     * Manage cache of dynamics statements.
+     * The first two parameters define the key for the statement in the cache.
+     * @param string  $prefix
+     * @param string  $column
+     * @param string  $sql     SQL statement to use.
+     * @return \PDOStatement
      */
     private function getDynamicStatement(string $prefix, string $column, string $sql): \PDOStatement
     {
@@ -268,6 +351,8 @@ abstract class DB_BaseMapper
 
         if (!isset($this->dynamicStmts[$key]))
         {
+            // There's no prepared statement in the cache. Make it and add to cache.
+
             $stmt = $this->pdo->prepare($sql);
             $stmt->bindValue(':run_id', $this->getRunID(), PDO::PARAM_INT);
 
@@ -278,12 +363,13 @@ abstract class DB_BaseMapper
     }
 
     /**
-     * Generic function to execute prepared query after binding all parameters, after
-     * inferring their type. Adds the 'run_id' param to all queries.
+     * Generic function to execute prepared query after binding all parameters,
+     * after inferring their type. Optionally binds 'run_id' param to all queries.
      *
-     * @param PDOStatement $stmt
-     * @param array <string, mixed> $params
-     * @return bool
+     * @param PDOStatement          $stmt   Prepared statement to bind and execute.
+     * @param array <string, mixed> $params Parameters that need to be binded.
+     * @param bool                  $bindRunID When true (default) also bind run_id.
+     * @return bool True when execute was successful.
      */
     protected function executeWithBinds(PDOStatement $stmt, array $params, bool $bindRunID = true): bool
     {
@@ -320,6 +406,9 @@ abstract class DB_BaseMapper
         return $stmt->execute();
     }
 
+    //------------------------------------------------------
+    // Getters.
+
     protected function getPDO(): PDO
     {
         return $this->pdo;
@@ -330,6 +419,13 @@ abstract class DB_BaseMapper
         return $this->run_id;
     }
 
+    /**
+     * Returns the mapper based on the provided class name (or object). In this
+     * case it is used to get the mappers of the sub-objects of the higher-level
+     * mappers.
+     * @param string|object $target FQCN API Class-name or object to get mapper for.
+     * @return mixed Mapper object.
+     */
     protected function getMapper(string|object $target): mixed
     {
         return DB_Persistor::getInstance()->getMapper($target);
@@ -337,19 +433,25 @@ abstract class DB_BaseMapper
 
     //------------------------------------------------------
 
-    public function dumpTable(PDO $pdo, string $tableName, string $id = '', string $idColumn = 'rowid'): void
+    /**
+     * Dumps ENTIRE contents of table to screen, in nice table format.
+     * @internal for debug.
+     * @param string $tableName
+     * @param string $id
+     * @param string $idColumn
+     */
+    public function dumpTable(string $tableName, string $id = '', string $idColumn = 'rowid'): void
     {
-        // Build query using double quotes for SQLite identifier escaping
         if ($id !== '')
         {
             $sql  = "SELECT * FROM `$tableName` WHERE `$idColumn` = :id";
-            $stmt = $pdo->prepare($sql);
+            $stmt = $this->getPDO()->prepare($sql);
             $stmt->execute([':id' => $id]);
         }
         else
         {
             $sql  = "SELECT * FROM `$tableName`";
-            $stmt = $pdo->query($sql);
+            $stmt = $this->getPDO()->query($sql);
         }
 
         $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);

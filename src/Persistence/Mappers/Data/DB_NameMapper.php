@@ -9,12 +9,18 @@ use ShmuelAKam\Greenjeans\Persistence\Mappers\Core\DB_BaseMapper;
 
 /**
  * DB_NameMapper
- * Handles persistence for the API_Name sub-object.
- * Nicknames are stored as a comma-separated string per the makeParamArray logic.
+ * Handles persistence for the API_Name sub-object. Stored in geni_profile_names_localized.
+ * The Nicknames field are stored as a comma-separated string per the makeParamArray logic.
+ *
+ * The CRUD functions that handle a SINGLE row, all take a second parameter: locale.
+ * That is why this mapper has its own SQL queries rather than using the default
+ * ones in DB_BaseMapper.
  */
 class DB_NameMapper extends DB_BaseMapper
 {
-    private PDOStatement $queryInsert;
+    private PDOStatement $queryInsert;  // UPSERT.
+    private PDOStatement $queryRead;
+    private PDOStatement $queryDelete;
 
     /**
      * @param PDO $pdo
@@ -63,14 +69,32 @@ class DB_NameMapper extends DB_BaseMapper
 
         $this->queryInsert = $pdo->prepare($sql);
         $this->queryInsert->bindValue(':run_id', $run_id, PDO::PARAM_INT);
+
+        //----------------------------------------
+
+        $sql = "SELECT * FROM `geni_profile_names_localized` WHERE `profile_id` = :profile_id AND 'locale' = :locale AND run_id = :run_id";
+
+        $this->queryRead = $pdo->prepare($sql);
+        $this->queryRead->bindValue(':run_id', $run_id, PDO::PARAM_INT);
+
+        //----------------------------------------
+
+        $sql = "DELETE   FROM `geni_profile_names_localized` WHERE `profile_id` = :profile_id AND 'locale' = :locale AND run_id = :run_id";
+
+        $this->queryDelete = $pdo->prepare($sql);
+        $this->queryDelete->bindValue(':run_id', $run_id, PDO::PARAM_INT);
     }
 
+    //------------------------------------------------------
+
     /**
-     * Persist a new name.
+     * CREATE / UPDATE: Persist a new name.
      * @param API_Name $name
+     * @param string   $profileID
+     * @param string   $locale
      * @return int The generated ID.
      */
-    public function create(API_Name $name, string $profileID, string $locale): int
+    public function save(API_Name $name, string $profileID, string $locale): int
     {
         $v = $name->makeParamArray();
 
@@ -90,9 +114,48 @@ class DB_NameMapper extends DB_BaseMapper
         return (int) $this->getPDO()->lastInsertId();
     }
 
-    //------------------------------------------------------
+    /**
+     * READ the name for a specific locale.
+     * @param string  $profileID
+     * @param string  $locale
+     * @return API_Name object.
+     */
+    public function read(string $profileID, string $locale): ?API_Name
+    {
+        $this->executeWithBinds($this->queryRead, [
+            'profile_id' => $profileID,
+            'locale'     => $locale,
+        ]);
+
+        $nameRow = $this->queryRead->fetch(PDO::FETCH_ASSOC);
+
+        if (!$nameRow)
+        {
+            return null;
+        }
+
+        return API_Name::newFromArray($nameRow);
+    }
 
     /**
+     * DELETE the name for a specific locale.
+     * Can't use generic delete because it takes two parameters.
+     * @param string  $profileID
+     * @param string  $locale
+     */
+    public function delete(string $profileID, string $locale): void
+    {
+        $this->executeWithBinds($this->queryDelete, [
+            'profile_id' => $profileID,
+            'locale'     => $locale,
+        ]);
+    }
+
+    //------------------------------------------------------
+    // Functions to bulk handle names belonging to specific profile.
+
+    /**
+     * CREATE collection of names. First clears existing names.
      * @param array <string, API_Name> $names
      * @param string $profileID
      */
@@ -106,12 +169,8 @@ class DB_NameMapper extends DB_BaseMapper
         }
     }
 
-    public function deleteAll(string $profileID): void
-    {
-        $this->deleteById($profileID);
-    }
-
     /**
+     * READ all names belonging to profile.
      * @param string $profileID
      * @return array <string, API_Name>
      */
@@ -129,5 +188,14 @@ class DB_NameMapper extends DB_BaseMapper
         }
 
         return $nameArray;
+    }
+
+    /**
+     * DELETE all names belonging to profile.
+     * @param string $profileID
+     */
+    public function deleteAll(string $profileID): void
+    {
+        $this->deleteById($profileID);
     }
 }

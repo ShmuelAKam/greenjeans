@@ -517,4 +517,43 @@ abstract class DB_BaseMapper
 
         echo $border;
     }
+
+    //------------------------------------------------------
+
+    /**
+     * Transaction wrapper for function.
+     * @param callable $fn
+     * @return mixed
+     */
+    protected function runInTransaction (callable $fn): mixed
+    {
+        $pdo = $this->getPDO();
+        $startedTransaction = !$pdo->inTransaction();
+
+        if ($startedTransaction)
+        {
+            $pdo->beginTransaction();
+        }
+
+        try {
+            //----------------------------------------
+            // Actual work is done here.
+
+            $result = $fn();
+            //----------------------------------------
+
+            if ($startedTransaction)
+            {
+                $pdo->commit();
+            }
+
+            return $result;
+        } catch (\Throwable $e) {
+            if ($startedTransaction && $pdo->inTransaction())
+            {
+                $pdo->rollBack();
+            }
+            throw $e;
+        }
+    }
 }

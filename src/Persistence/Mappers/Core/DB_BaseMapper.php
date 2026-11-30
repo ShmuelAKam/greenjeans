@@ -525,9 +525,9 @@ abstract class DB_BaseMapper
      * @param callable $fn
      * @return mixed
      */
-    protected function runInTransaction (callable $fn): mixed
+    protected function runInTransaction(callable $fn): mixed
     {
-        $pdo = $this->getPDO();
+        $pdo                = $this->getPDO();
         $startedTransaction = !$pdo->inTransaction();
 
         if ($startedTransaction)
@@ -535,7 +535,8 @@ abstract class DB_BaseMapper
             $pdo->beginTransaction();
         }
 
-        try {
+        try
+        {
             //----------------------------------------
             // Actual work is done here.
 
@@ -548,8 +549,10 @@ abstract class DB_BaseMapper
             }
 
             return $result;
-        } catch (\Throwable $e) {
-            if ($startedTransaction && $pdo->inTransaction())
+        }
+        catch (\Throwable $e)
+        {
+            if ($startedTransaction)
             {
                 $pdo->rollBack();
             }

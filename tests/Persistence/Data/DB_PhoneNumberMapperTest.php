@@ -71,7 +71,7 @@ class DB_PhoneNumberMapperTest extends DB_MapperTestBase
         $phoneNumber = $phoneMapFactory->makePresetPhoneNumber($presetKey);
 
         //-------------------------------
-        $insertedID = $this->mapper->save($phoneNumber, $ownerID);
+        $insertedID = $this->mapper->create($phoneNumber, $ownerID);
 
         $retrieved = $this->mapper->read($insertedID);
         //-------------------------------
@@ -163,7 +163,7 @@ class DB_PhoneNumberMapperTest extends DB_MapperTestBase
         $ownerID     = 'profile-test-owner-204';
         $phoneNumber = $phoneMapFactory->makePresetPhoneNumber('mobile_us');
 
-        $insertedID = $this->mapper->save($phoneNumber, $ownerID);
+        $insertedID = $this->mapper->create($phoneNumber, $ownerID);
         $this->assertCount(1, $this->mapper->readAll($ownerID));
 
         //-------------------------------

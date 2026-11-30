@@ -11,9 +11,6 @@ use ShmuelAKam\Greenjeans\Persistence\Mappers\Data\DB_PhotoImageSizeMapMapper;
  * DB_PhotoAlbumMapper
  * Handles persistence for the API_PhotoAlbum primary object. Stored in geni_photo_albums.
  * Delegates cover photo sizes to DB_PhotoImageSizeMapMapper.
- *
- * TODO Maybe make reading the photos a separate operation (readPhotos) and just
- *      read the photo-IDs on a regular read?
  */
 class DB_PhotoAlbumMapper extends DB_BaseMapper
 {
@@ -66,14 +63,17 @@ class DB_PhotoAlbumMapper extends DB_BaseMapper
      */
     public function save(API_PhotoAlbum $album, bool $fullSave = true): string
     {
-        if ($this->exists($album->getID()))
+        $this->runInTransaction(function () use ($album, $fullSave): void
         {
-            $this->update($album, $fullSave);
-        }
-        else
-        {
-            $this->create($album, $fullSave);
-        }
+            if ($this->exists($album->getID()))
+            {
+                $this->update($album, $fullSave);
+            }
+            else
+            {
+                $this->create($album, $fullSave);
+            }
+        });
 
         return $album->getID();
     }
@@ -85,30 +85,35 @@ class DB_PhotoAlbumMapper extends DB_BaseMapper
      */
     protected function create(API_PhotoAlbum $album, bool $fullSave): void
     {
-        $coverId = $this->sizeMapper->create($album->getCoverPhoto());
-
-        $this->executeWithBinds($this->queryInsert, [
-            'id'       => $album->getID(),
-            'name'     => $album->getName(),
-            'desc'     => $album->getDescription(),
-            'count'    => $album->getPhotosCount(),
-            'url'      => $album->getURL(),
-            'cover_id' => $coverId
-        ]);
-
-        if ($fullSave)
+        $this->runInTransaction(function () use ($album, $fullSave): void
         {
-            $this->saveCollections($album, clear: false);
-        }
+            $coverPhoto = $album->getCoverPhoto();
+            $coverId    = $coverPhoto ? $this->sizeMapper->create($coverPhoto) : null;
+
+            $this->executeWithBinds($this->queryInsert, [
+                'id'       => $album->getID(),
+                'name'     => $album->getName(),
+                'desc'     => $album->getDescription(),
+                'count'    => $album->getPhotosCount(),
+                'url'      => $album->getURL(),
+                'cover_id' => $coverId
+            ]);
+
+            if ($fullSave)
+            {
+                $this->saveCollections($album);
+            }
+        });
     }
 
     /**
      * READ a photo-album, with or without the photos collections.
      * @param string  $albumID
-     * @param bool    $fullRead  When true, also get photos from DB.
+     * @param bool    $fullRead   When true, also get photos from DB.
+     * @param bool    $fullPhotos When true, get comments and tags on photos.
      * @return API_PhotoAlbum|NULL
      */
-    public function read(string $albumID, bool $fullRead): ?API_PhotoAlbum
+    public function read(string $albumID, bool $fullRead = false, bool $fullPhotos = false): ?API_PhotoAlbum
     {
         static $albumColumnMap = [
             'album_id' => 'id',
@@ -131,18 +136,19 @@ class DB_PhotoAlbumMapper extends DB_BaseMapper
 
         if ($fullRead)
         {
-            $expectedCount = (int) $albumRow ['photos_count'];
+            $expectedCount = (int) $albumRow['photos_count'];
 
             if ($expectedCount > 0)
             {
-                $photosInDB = $this->countTableRows('geni_photos', 'album_id', $albumID);
+                $photoIDs = $this->getPhotoIDs($albumID);
 
-                if ($photosInDB === $expectedCount)
+                if (count($photoIDs) === $expectedCount)
                 {
-                    $albumRow ['photos'] = $this->photoMapper->readAll($albumID);
+                    $albumRow['photos'] = $this->readAll($albumID, $fullPhotos, $photoIDs);
                 }
             }
         }
+
 
         return API_PhotoAlbum::newFromArray($albumRow, true);
     }
@@ -154,28 +160,32 @@ class DB_PhotoAlbumMapper extends DB_BaseMapper
      */
     protected function update(API_PhotoAlbum $album, bool $fullSave): void
     {
-        $albumID = $album->getID();
-
-        // 1. Wipe old sub-objects first
-        $this->cleanupSubIDs($albumID);
-
-        // 2. Create replacement cover size map
-        $coverId = $this->sizeMapper->create($album->getCoverPhoto());
-
-        // 3. Update parent record
-        $this->executeWithBinds($this->queryUpdate, [
-            'name'     => $album->getName(),
-            'desc'     => $album->getDescription(),
-            'count'    => $album->getPhotosCount(),
-            'url'      => $album->getURL(),
-            'cover_id' => $coverId,
-            'id'       => $albumID
-        ]);
-
-        if ($fullSave)
+        $this->runInTransaction(function () use ($album, $fullSave): void
         {
-            $this->saveCollections($album, clear: true);
-        }
+            $albumID = $album->getID();
+
+            // 1. Wipe old sub-objects first
+            $this->cleanupSubIDs($albumID);
+
+            // 2. Create replacement cover size map
+            $coverPhoto = $album->getCoverPhoto();
+            $coverId    = $coverPhoto ? $this->sizeMapper->create($coverPhoto) : null;
+
+            // 3. Update parent record
+            $this->executeWithBinds($this->queryUpdate, [
+                'name'     => $album->getName(),
+                'desc'     => $album->getDescription(),
+                'count'    => $album->getPhotosCount(),
+                'url'      => $album->getURL(),
+                'cover_id' => $coverId,
+                'id'       => $albumID
+            ]);
+
+            if ($fullSave)
+            {
+                $this->saveCollections($album);
+            }
+        });
     }
 
     /**
@@ -186,14 +196,29 @@ class DB_PhotoAlbumMapper extends DB_BaseMapper
      */
     public function delete(string $albumID, bool $fullDelete = true): void
     {
-        $this->cleanupSubIDs($albumID);
-
-        $this->deleteById($albumID);
-
-        if ($fullDelete)
+        $this->runInTransaction(function () use ($albumID, $fullDelete): void
         {
-            $this->photoMapper->deleteAll($albumID);
-        }
+            $this->cleanupSubIDs($albumID);
+
+            $this->deleteById($albumID);
+
+            if ($fullDelete)
+            {
+                $this->deleteAll($albumID);
+            }
+        });
+    }
+
+    //------------------------------------------------------
+
+    /**
+     * Return IDs of all photos in album.
+     * @param string $albumID
+     * @return array<string>
+     */
+    public function getPhotoIDs(string $albumID): array
+    {
+        return $this->photoMapper->getPhotoIDs($albumID);
     }
 
     //------------------------------------------------------
@@ -203,18 +228,15 @@ class DB_PhotoAlbumMapper extends DB_BaseMapper
      * Only mutates or clears relational photos when the photos collection is
      * explicitly loaded.
      * @param API_PhotoAlbum $album
-     * @param bool           $clear
      */
-    private function saveCollections(API_PhotoAlbum $album, bool $clear): void
+    private function saveCollections(API_PhotoAlbum $album): void
     {
-        $albumID = $album->getID();
-
         if ($album->isLoaded('photos'))
         {
             // Create (first delete) records for all photos.
 
             $photos = $album->getPhotos()->getList();
-            $this->photoMapper->createAll($photos, $albumID);
+            $this->createAll($photos, $album->getID());
         }
     }
 
@@ -236,6 +258,59 @@ class DB_PhotoAlbumMapper extends DB_BaseMapper
         if ($row['cover_sizes_id'])
         {
             $this->sizeMapper->delete((int) $row['cover_sizes_id']);
+        }
+    }
+
+    //------------------------------------------------------
+    // Functions to bulk handle photos belonging to photo-album.
+
+    /**
+     * Save array of photos belonging to album.
+     * @param array <\ShmuelAKam\Greenjeans\Api\API_Photo> $photos
+     * @param string  $albumID
+     */
+    private function createAll(array $photos, string $albumID): void
+    {
+        $this->deleteAll($albumID);
+
+        foreach ($photos as $photo)
+        {
+            $this->photoMapper->save($photo);
+        }
+    }
+
+    /**
+     * Read all photos belonging to album.
+     * @param  string  $albumID
+     * @param  bool    $fullPhotos  Read photo with all comments and tags.$this
+     * @param  array <string> $photoIDs Optional array of photoIDs. When set are
+     *                        used instead of getting list from album.
+     * @return array <\ShmuelAKam\Greenjeans\Api\API_Photo> objects (or empty).
+     */
+    private function readAll(string $albumID, bool $fullPhotos, ?array $photoIDs = null): array
+    {
+        $photoIDs ??= $this->getPhotoIDs($albumID);
+        $photoArray = [];
+
+        foreach ($photoIDs as $photoID)
+        {
+            $photoArray[] = $this->photoMapper->read($photoID, $fullPhotos);
+        }
+
+        return $photoArray;
+    }
+
+    /**
+     * Delete all photos belonging to album.
+     * @param string $albumID
+     */
+    private function deleteAll(string $albumID): void
+    {
+        $photoIDs = $this->getPhotoIDs($albumID);
+
+        foreach ($photoIDs as $photoID)
+        {
+            $this->photoMapper->delete($photoID);
         }
     }
 }

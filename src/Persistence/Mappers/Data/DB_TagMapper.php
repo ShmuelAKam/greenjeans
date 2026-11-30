@@ -52,7 +52,7 @@ class DB_TagMapper extends DB_BaseMapper
     }
 
     //------------------------------------------------------
-    // Functions to bulk handle comments belonging to specific object.
+    // Functions to bulk handle tags belonging to specific object.
 
     /**
      * CREATE set of tags for a specific media object.

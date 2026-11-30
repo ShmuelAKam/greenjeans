@@ -194,7 +194,7 @@ class DB_EventMapper extends DB_BaseMapper
     }
 
     //------------------------------------------------------
-    // Functions to bulk handle comments belonging to specific object.
+    // Functions to bulk handle events belonging to specific object.
 
     /**
      * Save array of events belonging to owner (Profile or Union object).

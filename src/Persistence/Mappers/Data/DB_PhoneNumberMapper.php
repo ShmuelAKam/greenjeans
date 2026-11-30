@@ -72,7 +72,7 @@ class DB_PhoneNumberMapper extends DB_BaseMapper
     }
 
     //------------------------------------------------------
-    // Functions to bulk handle comments belonging to specific object.
+    // Functions to bulk handle phone-numbers belonging to specific object.
 
     /**
      * Save array of phone numbers belonging to object.

@@ -1,6 +1,8 @@
 # Testing Guide
 
-The `greenjeans` test suite is divided into two independent suites—**API** and **Persistence**—so you can test remote API interactions (via recorded fixtures or live calls) separately from local database mapping. There are no end-to-end tests. For general installation and architecture details, see [`README.md`](../README.md), [`src/Api/Api.md`](../src/Api/Api.md), and [`src/Persistence/Persistence.md`](../src/Persistence/Persistence.md).
+The `greenjeans` test suite is divided into two independent suites—**API** and **Persistence**—so you can test remote API interactions (via recorded fixtures or live calls) separately from local database mapping. There are no end-to-end tests (yet). 
+
+For general installation and architecture details, see [`README.md`](../README.md), [`src/Api/Api.md`](../src/Api/Api.md), and [`src/Persistence/Persistence.md`](../src/Persistence/Persistence.md).
 
 ---
 
@@ -14,8 +16,8 @@ ShmuelAKam/Greenjeans/
 │   ├── test-api-specific.sh      # Run targeted API test cases/files
 │   ├── test-db-specific.sh       # Run targeted Persistence test cases/files
 │   ├── phpstan.sh                # Run PHPStan static analysis
-│   ├── deploy.sh                 # Deploy package source code
-│   └── deploy-tests.sh           # Deploy test suite independently
+│   ├── deploy.sh                 # Deploy all source code
+│   └── deploy-files.sh           # Deploy test files and fixtures
 ├── tests/
 │   ├── Api/                      # Test classes for high-level API entities
 │   │   ├── GlobalSetup.php       # Controls API test run-mode ($runType)
@@ -52,9 +54,9 @@ The `bin/` directory provides wrapper scripts for running full suites, targeted 
 
 - **`bin/phpstan.sh`** — Runs PHPStan static analysis against the codebase. Takes level as parameter. Defaults to 6. Please don't run it any higher.
 
-- **`bin/deploy.sh`** — Deploys the package source files.
+- **`bin/deploy.sh`** — Deploys the package & testing **source** files.
 
-- **`bin/deploy-tests.sh`** — Deploys the test suite separately from production code. Includes the fixtures and media files (121 MB total).
+- **`bin/deploy-files.sh`** — Deploys the test suite fixtures and media files (121 MB total).
 
 ### Via PHPUnit Directly
 

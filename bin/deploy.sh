@@ -15,7 +15,8 @@ fi
 rsync -rlvzc $DRY_RUN --delete --no-p --no-t \
   --chmod=D2775,F664 \
   --exclude="/vendor/***" \
-  --exclude="/tests/***" \
+  --exclude="/tests/Api/fixtures*/***" \
+  --exclude="/tests/Api/files/***" \
   --exclude="/.settings/" \
   --exclude="/.project" \
   --exclude="/.buildpath" \

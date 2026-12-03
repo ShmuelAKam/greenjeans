@@ -515,7 +515,7 @@ abstract class API_BaseMocker
     }
 
     /**
-     * Get one of the test objects previously created.
+     * Get one of the test-objects previously created.
      * @param string $id
      * @return array <string, mixed|array <string, mixed>>
      */
@@ -602,7 +602,7 @@ abstract class API_BaseMocker
     }
 
     /**
-     * Get all test objects of given type.
+     * Get all test-objects of given type.
      * @param string $type e.g. 'document'.
      * @return array <string, array <string, mixed|array <string, mixed>>>
      */
@@ -634,7 +634,7 @@ abstract class API_BaseMocker
 
     /**
      * Find name of TYPE for the mocker class (API_DocumentMocker => 'document')
-     * This type value is used to add test objects.
+     * This type value is used to add test-objects.
      * @param string $className ::class value of the mocker.
      * @return string
      */

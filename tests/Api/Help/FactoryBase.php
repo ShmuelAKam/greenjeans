@@ -83,7 +83,7 @@ abstract class FactoryBase
 
     /**
      * When running in 'Mocking' mode, we do NOT want to log the "creation"
-     * of test objects because they do not exist on the server.
+     * of test-objects because they do not exist on the server.
      * @return bool True when NOT Mocking.
      */
     private static function isShredding(): bool

@@ -1,6 +1,6 @@
 # `ShmuelAKam\Greenjeans\Tests\Api` Overview
 
-The `ShmuelAKam\Greenjeans\Tests\Api` namespace tree provides a phpunit test-suite for the SDK. There is a test class for each of the higher-level SDK classes. In addition to this base there are helper factory classes to create test-data /objects. There is a "shredder" mechanism to collect and later delete all of the test objects created on the Geni server. In order to also support offline testing there is a whole set of mocker classes and engine to simulate the Geni server by returning recorded fixture files.
+The `ShmuelAKam\Greenjeans\Tests\Api` namespace tree provides a phpunit test-suite for the SDK. There is a test class for each of the higher-level SDK classes. In addition to this base there are helper factory classes to create test-data /objects. There is a "shredder" mechanism to collect and later delete all of the test-objects created on the Geni server. In order to also support offline testing there is a whole set of mocker classes and engine to simulate the Geni server by returning recorded fixture files.
 
 This test-suite is completely independent of the `Persistence` test-suite.
 
@@ -85,7 +85,7 @@ This namespace is for the **RECORDING** (online) and **MOCKING** (offline) run m
 
 ## 3. Factories and Shredders (`ShmuelAKam\Greenjeans\Tests\Api\Help`)
 
-This namespace is for **NORMAL** online testing. It contains data factories that make API calls in order to generate test objects for the various test classes. When creating an object, the factories pass its object ID to the Shredder mechanism which records it to a file. After the test-suite finishes running, the registered shutdown function (see end of `GlobalSetup.php`) calls the factories to activate the shredding mechanism. This reads the files and calls the relevant function for the API `delete` operation for each listed object.
+This namespace is for **NORMAL** online testing. It contains data factories that make API calls in order to generate test-objects for the various test classes. When creating an object, the factories pass its object ID to the Shredder mechanism which records it to a file. After the test-suite finishes running, the registered shutdown function (see end of `GlobalSetup.php`) calls the factories to activate the shredding mechanism. This reads the files and calls the relevant function for the API `delete` operation for each listed object.
 
 There are tests that create or delete objects directly, for example when it's the object creation/delete itself that is being tested. It is these tests responsibility to call the FactoryBase `logCreate()` or `logDelete()` functions.
 

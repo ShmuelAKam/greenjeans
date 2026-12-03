@@ -109,7 +109,7 @@ class API_ListMocker extends API_BaseMocker
         $this->pageSize = $API_Params ['per_page'] ?? API_ListBase::SIZE_OF_BATCH;
         $this->IDsOnly  = $this->checkIDsOnly($API_Params);
 
-        // Create test objects using the IDs.
+        // Create test-objects using the IDs.
 
         $this->listObjects = [];
 

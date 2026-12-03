@@ -5,7 +5,7 @@ namespace ShmuelAKam\Greenjeans\Tests\Persistence;
 use PDO;
 
 /**
- * Dumps a SQLite table's contents as a formatted text table to the shell.
+ * Dumps a DB table's contents as a formatted text table to the shell.
  *
  * @param PDO    $pdo       Active SQLite PDO connection
  * @param string $tableName Table name to dump

@@ -2,7 +2,7 @@
 
 The `greenjeans` test suite is divided into two independent suites—**API** and **Persistence**—so you can test remote API interactions (via recorded fixtures or live calls) separately from local database mapping. There are no end-to-end tests (yet). 
 
-For general installation and architecture details, see [`README.md`](../README.md), [`src/Api/Api.md`](../src/Api/Api.md), and [`src/Persistence/Persistence.md`](../src/Persistence/Persistence.md).
+For general installation and architecture details, see [`README.md`](../README.md), [`src/Api/Api.md`](../src/Api/Api.md), and [`../src/Persistence/Persistence.md`](../src/Persistence/Persistence.md).
 
 ---
 
@@ -25,7 +25,7 @@ ShmuelAKam/Greenjeans/
 │   │   ├── files/                # Sample media files (documents, photos, videos) for upload tests
 │   │   ├── fixtures/             # Recorded JSON response fixtures (*.json)
 │   │   ├── Help/                 # Test object factories and live-run cleanup ("shredder") utilities
-│   │   ├── log/                  # Temporary tracking logs for "shredding" (deleting) live test objects
+│   │   ├── log/                  # Temporary tracking logs for "shredding" (deleting) live test-objects
 │   │   └── Mockery/              # Mock classes simulating API responses and transport behavior
 │   └── Persistence/              # Test classes for high-level domain mappers
 │       ├── GlobalSetup.php       # Controls target database engine ($DBType)
@@ -46,15 +46,21 @@ The `bin/` directory provides wrapper scripts for running full suites, targeted 
 
 - **`bin/api-test-full.sh`** — Runs the entire API test suite (`phpunit.api.xml`). Takes three parameters. Testsuite to run:'**primary**' or 'secondary', run-mode: '**Normal**', 'Mocking' or 'Recording', and logging to screen '**SILENT**' or 'LOG'.
 
+
 - **`bin/db-test-full.sh`** — Runs the entire Persistence test suite (`phpunit.persistence.xml`). Takes two parameters. Testsuite to run:'**primary**' or 'secondary', and database: '**SQLite**' and 'MySQL'.
+
 
 - **`bin/test-api-specific.sh`** — Runs a specific API test class or method. Takes one or two parameters: The testclass, and optional testname.
 
+
 - **`bin/test-db-specific.sh`** — Runs a specific Persistence test class or method. Takes one or two parameters: The testclass, and optional testname.
+
 
 - **`bin/phpstan.sh`** — Runs PHPStan static analysis against the codebase. Takes level as parameter. Defaults to 6. Please don't run it any higher.
 
+
 - **`bin/deploy.sh`** — Deploys the package & testing **source** files.
+
 
 - **`bin/deploy-files.sh`** — Deploys the test suite fixtures and media files (121 MB total).
 
@@ -85,7 +91,9 @@ The execution mode is controlled by the `$runType` variable in `tests/Api/Global
 
 - **Normal Online:** Tests the SDK by making live API calls against Geni.com. Executes **6,800+ API calls** and takes roughly **two hours** to complete.
 
+
 - **Offline / Mocked Runs:** Replays recorded HTTP responses from `tests/Api/fixtures/*.json` through the `Core` engine and `Mockery` classes. Enables fast, semi-deterministic (some test data is randomized) test runs without network access or live API credentials.
+
 
 - **Recording New Fixtures:** When adding tests for new endpoints or updating API behavior, the `Core` recording engine captures live API responses and serializes them into `tests/Api/fixtures/` for future offline runs. Generates roughly **5,000 fixtures** (not all are actively used, and several fixtures were crafted manually).
 
@@ -117,14 +125,18 @@ cp config.test.server.php.example   config.test.server.php
 
 The persistence suite verifies database CRUD operations and object graph mapping across supported backends (SQLite and MySQL) for `ShmuelAKam\Greenjeans\Persistence`. The target database engine is controlled by the `$DBType` variable in `tests/Persistence/GlobalSetup.php`, which accepts two options: **SQLite** and **MySQL**. The Persistence Test Suite does NOT make any API calls (no end-to-end tests).
 
+
 - **`tests/Persistence/` (Root)** — Integration tests for high-level domain mappers (verifying that composite entities like `API_Profile`, `API_Union`, and `API_Relation` persist along with their sub-objects and link tables).
 
+
 - **`tests/Persistence/Data/`** — Focused unit/integration tests for granular PODO mappers (`API_Event`, `API_Location`, `API_Date`, etc.).
+
 
 - **`tests/Persistence/Help/`** — Helper classes that initialize `DB_Persistor` sessions (scoped by `run_id`), wire up mappers, and configure test fixtures cleanly across test cases.
 
 ### Database Prerequisites
 
 - **SQLite:** Requires no manual setup; the test database schema is initialized automatically at runtime.
+
 
 - **MySQL:** Ensure your test database credentials are configured in `config.db.local.php` and the schema from `resources/sql/full-schema.sql` has been loaded before running `phpunit.persistence.xml`.

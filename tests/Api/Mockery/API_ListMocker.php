@@ -5,12 +5,42 @@ namespace ShmuelAKam\Greenjeans\Tests\Api\Mockery;
 use ShmuelAKam\Greenjeans\Api\Core\API_ListBase;
 
 /**
- * This mocker is NOT like the others, as it does NOT represent a 'resource type'.
- * Instead it is called and used by the other mockers to generate replies for the
- * end-points that return a list (which gets translated into the API_List... classes.
- * It used two dedicated fixtures for this, for ID-only lists and for lists that
- * return a list of objects.
+ * API_ListMocker — Stateful Paginated Collection & Relational List Simulator
+ *
+ * Overview & Purpose:
+ * -------------------
+ * API_ListMocker simulates the replies of paginated from list endpoints (such as
+ * comments, tags, album photos, project collaborators, and followers) in memory
+ * during test execution. Unlike primary resource mockers that represent
+ * a single entity, each instance of this class models a specific named
+ * collection owned by a parent object (identified by `$ownerID` and
+ * `$listName`) and is stored in {@see API_BaseMocker::$testLists}.
+ *
+ * Lifecycle & Collection Mutation:
+ * --------------------------------
+ * Instantiated on demand via {@see API_BaseMocker::updateList()}, the mocker
+ * configures its batch size from `$API_Params['per_page']` and tracks whether the
+ * caller requested full entity payloads or lightweight ID-only references (`fields=id`).
+ *   o  Hydration & Storage: Non-comment collections are indexed by entity ID
+ *      and optionally hydrated via {@see createClassObjects()}. Comments lack
+ *      standard resource IDs and are stored as arrays of unique comments with
+ *      continuous indexes".
+ *   o  Dynamic Updates: {@see addObjects()} appends or merges new items into an
+ *      existing collection, while {@see removeObject()} supports test-side
+ *      deletion (e.g., untagging a profile) even though live API lists are
+ *      read-only. {@see convertIDs()} promotes stored IDs into full entity
+ *      payloads on demand.
+ *
+ * Pagination & Response Formatting:
+ * ---------------------------------
+ * {@see generatePageReply()} slices the internal collection according to the
+ * requested `page` and `$pageSize`, formats items according to the list's
+ * {@see LIST_TYPES} schema (handling special structures like project profile
+ * GUIDs, standard resource objects, or ID-only stubs), and wraps the slice
+ * in a Geni-compatible envelope (`results`, plus `page`, `total_count`,
+ * `next_page`, and `prev_page` links when results span multiple pages).
  */
+
 class API_ListMocker extends API_BaseMocker
 {
     /**

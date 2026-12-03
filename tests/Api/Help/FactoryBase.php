@@ -159,7 +159,7 @@ abstract class FactoryBase
     }
 
     //------------------------------------------------------
-    // Generic helper functions, e.g. to created IDs.
+    // Generic helper functions, e.g. to create IDs.
 
     public function fullFileName(string $fileName): string
     {

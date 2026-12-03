@@ -2,6 +2,10 @@
 
 namespace ShmuelAKam\Greenjeans\Tests\Api\Mockery;
 
+/**
+ * This is a catch-all mocker for any object type or implement that is not identified,
+ * or not implemented. All that it does is return the "object" that it was sent.
+ */
 class API_DefaultMocker extends API_BaseMocker
 {
     /**

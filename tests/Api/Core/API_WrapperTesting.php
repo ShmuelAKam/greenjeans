@@ -87,10 +87,12 @@ abstract class API_WrapperTesting extends API_Wrapper
     }
 
     /**
-     * @param string|array<string> $url
-     * @param array<string> $params
-     * @param string $suffix  Additional information (like specific test-name).
-     * @return string
+     * Generate consistent hash value from API call parameters, to name the file
+     * so that both the recorder and the mocker classes use the same names.
+     * @param string|array<string>  $url    API call URL.
+     * @param array<string>         $params Values set with API query.
+     * @param string                $suffix Additional information (like specific test-name).
+     * @return string Hash value. 32 characters of MD5 hexadecimal number.
      */
     protected function generateStableHash(string|array $url, ?array $params = null, string $suffix = ''): string
     {

@@ -6,7 +6,7 @@ namespace ShmuelAKam\Greenjeans\Tests\Api\Help;
  * As the name implies, this class is a dummy.
  * It is meant for Factory classes of objects that do NOT need shredding.
  * Typically because they are always part of larger objects. The other case
- * is FactoryPhotoAlbums, because there is NO API to delete and album.
+ * is FactoryPhotoAlbums, because there is NO API to delete an album.
  *
  * All of the functions in this class do NOTHING.
  */

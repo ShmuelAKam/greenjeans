@@ -4,14 +4,95 @@ namespace ShmuelAKam\Greenjeans\Tests\Api\Mockery;
 
 use ShmuelAKam\Greenjeans\Tests\Api\Core\API_WrapperTesting;
 
+/**
+ * API_BaseMocker — Core Routing, Dispatch, and Stateful Simulation Engine
+ *
+ * Overview & Purpose:
+ * -------------------
+ * API_BaseMocker serves as the abstract foundation of the Greenjeans Mocking
+ * layer. Rather than relying on brittle, static HTTP stubs for every API call,
+ * this engine simulates the Geni server, in memory for the duration of a single
+ * test execution.
+ *
+ * After the {@see API_WrapperMocker} class intercepts outbound API URLs, they are
+ * passed to this enginne which resolves them to concrete resource mockers (e.g.,
+ * API_DocumentMocker, API_ProfileMocker), calling end-point specific functions.
+ * These executes dynamic endpoint behavior against shared test state, and falls
+ * back to static JSON fixture templates when dynamic behavior is not required.
+ *
+ * Request Routing & Dispatch Pipeline:
+ * ------------------------------------
+ * Entry occurs via {@see API_BaseMocker::createDynamicFixture()}, which drives a
+ * five-stage pipeline:
+ *   1. URL Decomposition: Parses the request path (e.g.,
+ *      "/document-44888697/edit") into the target subject ("document-44888697"),
+ *      resource type ("document"), and trailing action stack (["edit"]).
+ *   2. Mocker Resolution: Maps the resource prefix via {@see MOCKER_MAP} to its
+ *      concrete subclass, defaulting to {@see API_DefaultMocker} for unmapped or
+ *      generic endpoints.
+ *   3. Singleton Lifecycle & Context Refresh: Instantiates each mocker class once
+ *      per test in {@see $testMockers} and refreshes its per-call state via
+ *      {@see setContext()}, avoiding repeated object construction while keeping
+ *      subject, actions, fixture, and suffix isolated per call.
+ *   4. Test-Case Introspection: When a resource entry in {@see MOCKER_MAP} sets
+ *      `'pass' => true`, the engine inspects the PHPUnit call stack via
+ *      {@see getRunningTestName()} and injects the active `test*` method name
+ *      into `$suffix` so subclasses can branch on edge-case tests.
+ *   5. Action Execution & Fallback: Shifts the first action segment (defaulting to
+ *      `get`, normalizing hyphens to underscores) and invokes the matching method
+ *      on the concrete mocker. If no method exists, it returns the loaded JSON
+ *      `$fixture` as-is or throws a centralized 404 exception via
+ *      {@see handleMissingAction()}.
+ *
+ * Shared In-Memory State & Isolation:
+ * -----------------------------------
+ * To allow multi-step API workflows (such as creating an object, updating fields,
+ * attaching items to a list, and reading back the mutated state) within a single
+ * test, the base class maintains four static registries scoped strictly to the
+ * active test run:
+ *   - {@see $testMockers}: Cached concrete mocker instances reused across calls in
+ *     the same test.
+ *   - {@see $testObjects}: Primary entity store indexed by object ID (supporting
+ *     both standard IDs like "profile-123" and GUID lookups like "profile-g..."),
+ *     plus soft-deletion semantics that replace deleted records with
+ *     `['results' => []]` to mirror live API responses.
+ *   - {@see $testLists}: Two-dimensional registry (`[ownerID][listName]`) managing
+ *     {@see API_ListMocker} collections (such as followers, tags, or album
+ *     photos) and updating parent timestamps on mutation.
+ *   - {@see $defaultIDs}: Per-type monotonic counters used by {@see getDefaultID()}
+ *     to synthesize deterministic IDs when fixtures omit explicit identifiers.
+ *
+ * Calling {@see API_BaseMocker::reset()} at the start of each test clears all four
+ * static stores, guaranteeing complete state isolation between test cases.
+ *
+ * Subclass Contract & Helper Toolkit:
+ * -----------------------------------
+ * Concrete subclasses must implement {@see createObjectByID()} to synthesize
+ * default entity payloads on demand when hydrating ID-only references via
+ * {@see createClassObjects()}. Subclasses also inherit a helper toolkit:
+ *   - Subject State: Manipulate the active target entity using
+ *     {@see getSubjectObject()}, {@see setSubjectObject()}, and
+ *     {@see removeSubjectObject()}.
+ *   - Test Object Registry: Manage related entities across the test lifecycle via
+ *     {@see setTestObject()}, {@see getTestObject()}, and {@see getTestObjectsByType()}.
+ *   - Relational Lists: Create, update, and prune collection endpoints using
+ *     {@see updateList()} and {@see removeFromList()}.
+ *   - Fixture Loading: Retrieve alternate JSON templates from disk via
+ *     {@see loadFixture()} and {@see loadFixtureDirectly()}.
+ *   - Payload Mutation: Merge request parameters and update fields in existing
+ *     records with {@see mergeParams()} and {@see setFixtureField()}.
+ */
+
 abstract class API_BaseMocker
 {
-    // The Map: Key is the folder name, Value is the Class
     /**
+     * The egine's map: Maps between the API object (and folder names), and the
+     * 'name' of the relevant Mocker class. The 'pass' flag indicates that the
+     * engine should pass the name of current test, through the $suffux parameter
+     * to the Mocker. This handles edge-cases.
      * @var array <string, array <string, string|bool>>
      */
     private const MOCKER_MAP = [
-        'comment'     => [ 'name' => API_CommentMocker::class,    'pass' => false ],
         'document'    => [ 'name' => API_DocumentMocker::class,   'pass' => true  ],
         'list'        => [ 'name' => API_ListMocker::class,       'pass' => false ],
         'photo'       => [ 'name' => API_PhotoMocker::class,      'pass' => false ],
@@ -333,7 +414,7 @@ abstract class API_BaseMocker
         return $this->method;
     }
 
-    /** @return array <string, mixed|array <string, mixed>>  default values from file. */
+    /** @return array<string, array<string, mixed>|mixed>  default values from file. */
     protected function getFixture(): array
     {
         return $this->fixture;
@@ -665,10 +746,10 @@ abstract class API_BaseMocker
     }
 
     /**
-     * @param string  $ownerID    ID of the object this list is part of, e.g. user object->followers list.
-     * @param string  $listName   the API call that created the list.
-     * @param $object Object, or objectID to remove from list.
-     * @param string|array <string, mixed|array <string, mixed>> $object Object (or ID) to remove.
+     * @param string $ownerID   ID of the object this list is part of, e.g. user
+     *                          object->followers list.
+     * @param string $listName  The API call that created the list.
+     * @param string|array<string, mixed|array<string, mixed>> $object Object (or ID) to remove.
      */
     protected function removeFromList(string $ownerID, string $listName, string|array $object): void
     {

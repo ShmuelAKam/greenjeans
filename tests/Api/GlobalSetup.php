@@ -2,6 +2,12 @@
 
 namespace ShmuelAKam\Greenjeans\Tests\Api;
 
+/**
+ * The bootstrap file of the API test-suite. Determines the run-mode and logging
+ * settings from user parameters ('RUN_TYPE' and 'SILENT'), which are set in the
+ * shell script or fall to defaults (run-type = normal, and silent).
+ */
+
 $GLOBALS ['PACKAGE_ROOT']       = dirname(__DIR__, 2);
 $GLOBALS ['TEST_API_ROOT']      = __DIR__;
 $GLOBALS ['TEST_FILES_ROOT']    = $GLOBALS ['TEST_API_ROOT'] . '/files/';

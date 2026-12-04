@@ -11,8 +11,7 @@ use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperBase;
 use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperVideos;
 
 /**
- * DB_VideoMapperTest
- * Unit tests for DB_VideoMapper persistence layer.
+ * DB_VideoMapperTest - Unit tests for DB_VideoMapper persistence layer.
  */
 class DB_VideoMapperTest extends DB_MapperTestBase
 {

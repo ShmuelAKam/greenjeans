@@ -8,8 +8,7 @@ use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperBase;
 use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperRelations;
 
 /**
- * DB_RelationMapperTest
- * Unit tests for DB_RelationMapper persistence layer.
+ * DB_RelationMapperTest - Unit tests for DB_RelationMapper persistence layer.
  */
 class DB_RelationMapperTest extends DB_MapperTestBase
 {

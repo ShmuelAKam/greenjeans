@@ -9,8 +9,7 @@ use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperBase;
 use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperComments;
 
 /**
- * DB_CommentMapperTest
- * Unit tests for DB_CommentMapper database persistence layer.
+ * DB_CommentMapperTest - Unit tests for DB_CommentMapper database persistence layer.
  */
 class DB_CommentMapperTest extends DB_MapperTestBase
 {

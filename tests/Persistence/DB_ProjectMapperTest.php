@@ -8,8 +8,7 @@ use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperBase;
 use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperProjects;
 
 /**
- * DB_ProjectMapperTest
- * Unit tests for DB_ProjectMapper persistence layer.
+ * DB_ProjectMapperTest - Unit tests for DB_ProjectMapper persistence layer.
  */
 class DB_ProjectMapperTest extends DB_MapperTestBase
 {

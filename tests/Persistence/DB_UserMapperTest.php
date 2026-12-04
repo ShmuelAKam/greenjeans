@@ -9,8 +9,7 @@ use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperBase;
 use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperUsers;
 
 /**
- * DB_UserMapperTest
- * Unit tests for DB_UserMapper persistence layer.
+ * DB_UserMapperTest - Unit tests for DB_UserMapper persistence layer.
  */
 class DB_UserMapperTest extends DB_MapperTestBase
 {

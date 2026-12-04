@@ -8,8 +8,7 @@ use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperBase;
 use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperUnions;
 
 /**
- * DB_UnionMapperTest
- * Unit tests for DB_UnionMapper persistence layer across 24 union permutations.
+ * DB_UnionMapperTest - Unit tests for DB_UnionMapper persistence layer across 24 union permutations.
  */
 class DB_UnionMapperTest extends DB_MapperTestBase
 {

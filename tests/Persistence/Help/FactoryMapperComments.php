@@ -5,7 +5,8 @@ namespace ShmuelAKam\Greenjeans\Tests\Persistence\Help;
 use ShmuelAKam\Greenjeans\Api\Data\API_Comment;
 
 /**
- * Factory for creating test API_Comment objects for DB_CommentMapper unit tests.
+ * Factory for creating test API_Comment objects for DB_CommentMapper (and other)
+ * unit tests.
  */
 class FactoryMapperComments extends FactoryMapperBase
 {

@@ -12,10 +12,11 @@ use ShmuelAKam\Greenjeans\Tests\Api\Help\FactoryDocuments;
 use ShmuelAKam\Greenjeans\Tests\Api\Help\FactoryLocations;
 
 /**
+ * Factory for creating test API_Document objects for DB_DocumentMapperTest unit tests.
+ *
  * DO NOT call 'make' functions in the base class . They call the Geni Server which
- * which we don't want. Write make functions that use the API_Document::newFromArray
+ * which we don't want. WRITE make functions that use the API_Document::newFromArray
  * function.
- * @author shmuel
  */
 class FactoryMapperDocuments extends FactoryDocuments
 {

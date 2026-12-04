@@ -8,8 +8,7 @@ use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperBase;
 use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperRevisions;
 
 /**
- * DB_RevisionMapperTest
- * Unit tests for DB_RevisionMapper persistence layer.
+ * DB_RevisionMapperTest - Unit tests for DB_RevisionMapper persistence layer.
  */
 class DB_RevisionMapperTest extends DB_MapperTestBase
 {

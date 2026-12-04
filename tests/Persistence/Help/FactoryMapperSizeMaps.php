@@ -7,7 +7,9 @@ use ShmuelAKam\Greenjeans\Api\Data\API_PhotoImageSizeMap;
 use ShmuelAKam\Greenjeans\Api\Data\API_VideoImageSizeMap;
 
 /**
- * Factory for creating test size-map instances for Option B unit tests.
+ * Factory for creating test size-map instances for the unit tests of the three
+ * SizeMap classes (rather than having three separate factories, that each have
+ * a single function.
  */
 class FactoryMapperSizeMaps extends FactoryMapperBase
 {

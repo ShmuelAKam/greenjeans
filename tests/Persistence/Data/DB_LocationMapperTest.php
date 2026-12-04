@@ -9,8 +9,7 @@ use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperBase;
 use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperLocations;
 
 /**
- * DB_LocationMapperTest
- * Unit tests for DB_LocationMapper database persistence layer.
+ * DB_LocationMapperTest - Unit tests for DB_LocationMapper database persistence layer.
  */
 class DB_LocationMapperTest extends DB_MapperTestBase
 {

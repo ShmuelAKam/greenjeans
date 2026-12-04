@@ -9,8 +9,7 @@ use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperBase;
 use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperNames;
 
 /**
- * DB_NameMapperTest
- * Unit tests for DB_NameMapper database persistence layer.
+ * DB_NameMapperTest - Unit tests for DB_NameMapper database persistence layer.
  */
 class DB_NameMapperTest extends DB_MapperTestBase
 {

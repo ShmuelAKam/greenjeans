@@ -8,8 +8,7 @@ use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperBase;
 use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperProfiles;
 
 /**
- * DB_ProfileMapperTest
- * Unit tests for DB_ProfileMapper persistence layer.
+ * DB_ProfileMapperTest - Unit tests for DB_ProfileMapper persistence layer.
  */
 class DB_ProfileMapperTest extends DB_MapperTestBase
 {

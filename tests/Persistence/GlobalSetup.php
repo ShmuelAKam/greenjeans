@@ -1,5 +1,11 @@
 <?php
 
+/**
+ * The bootstrap file of the Persistence test-suite. Determines the DB used from
+ * user parameter (''DB_TYPE'), which is set in the shell script or falls to
+ * defaults (DB = SQLite).
+ */
+
 namespace ShmuelAKam\Greenjeans\Tests\Persistence;
 
 $GLOBALS ['PACKAGE_ROOT']  = dirname(__DIR__, 2);

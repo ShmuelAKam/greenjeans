@@ -7,6 +7,9 @@ use ShmuelAKam\Greenjeans\Persistence\Mappers\Data\DB_PhotoImageSizeMapMapper;
 use ShmuelAKam\Greenjeans\Persistence\Mappers\Data\DB_VideoImageSizeMapMapper;
 use ShmuelAKam\Greenjeans\Tests\Persistence\DB_MapperTestBase;
 
+/**
+ * Base class for ALL three SizeMap Mapper test classes.
+ */
 abstract class DB_SizeMapMapperTestBase extends DB_MapperTestBase
 {
     /**

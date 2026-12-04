@@ -7,6 +7,10 @@ use ShmuelAKam\Greenjeans\Persistence\Mappers\Data\DB_VideoImageSizeMapMapper;
 use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperBase;
 use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperSizeMaps;
 
+/**
+ * DB_VideoImageSizeMapMapperTest - Unit tests for DB_VideoImageSizeMapMapper persistence layer.
+ */
+
 class DB_VideoImageSizeMapMapperTest extends DB_SizeMapMapperTestBase
 {
     protected function getMapperClass(): string

@@ -9,7 +9,7 @@ use ShmuelAKam\Greenjeans\Persistence\Manage\DB_Persistor;
 /**
  * DB_MapperTestBase
  * Abstract base providing the infrastructure and Unit-of-Work isolation
- * for all DB_Mapper tests using SQLite memory database.
+ * for all DB_Mapper tests using SQLite or MySQL memory database.
  */
 abstract class DB_MapperTestBase extends TestCase
 {

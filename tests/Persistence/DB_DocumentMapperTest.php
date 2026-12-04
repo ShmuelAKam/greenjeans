@@ -10,6 +10,9 @@ use ShmuelAKam\Greenjeans\Persistence\Mappers\DB_DocumentMapper;
 use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperBase;
 use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperDocuments;
 
+/**
+ * DB_DocumentMapperTest - Unit tests for DB_DocumentMapper persistence layer.
+ */
 class DB_DocumentMapperTest extends DB_MapperTestBase
 {
     private DB_DocumentMapper $mapper;

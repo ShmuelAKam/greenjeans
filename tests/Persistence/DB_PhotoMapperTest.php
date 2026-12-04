@@ -12,8 +12,7 @@ use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperBase;
 use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperPhotos;
 
 /**
- * DB_PhotoMapperTest
- * Unit tests for DB_PhotoMapper persistence layer.
+ * DB_PhotoMapperTest - Unit tests for DB_PhotoMapper persistence layer.
  */
 class DB_PhotoMapperTest extends DB_MapperTestBase
 {

@@ -9,8 +9,7 @@ use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperBase;
 use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperPhoneNumbers;
 
 /**
- * DB_PhoneNumberMapperTest
- * Unit tests for DB_PhoneNumberMapper database persistence layer.
+ * DB_PhoneNumberMapperTest - Unit tests for DB_PhoneNumberMapper database persistence layer.
  */
 class DB_PhoneNumberMapperTest extends DB_MapperTestBase
 {

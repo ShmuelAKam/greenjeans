@@ -2,6 +2,13 @@
 
 namespace ShmuelAKam\Greenjeans\Tests\Persistence\Help;
 
+/**
+ * Base class for ALL Mapper factories. Basically all that it does is have the
+ * **static** Factory-Factory. See `getFactory`, which takes the class name of
+ * the SDK object we want the factory to create, creates the factory, registers
+ * it, and returns it.
+ */
+
 class FactoryMapperBase
 {
     /**

@@ -8,8 +8,7 @@ use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperBase;
 use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperTags;
 
 /**
- * DB_TagMapperTest
- * Unit tests for DB_TagMapper database persistence layer.
+ * DB_TagMapperTest - Unit tests for DB_TagMapper database persistence layer.
  */
 class DB_TagMapperTest extends DB_MapperTestBase
 {

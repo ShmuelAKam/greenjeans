@@ -9,8 +9,7 @@ use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperBase;
 use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperDates;
 
 /**
- * DB_DateMapperTest
- * Unit tests for DB_DateMapper database persistence layer.
+ * DB_DateMapperTest - Unit tests for DB_DateMapper database persistence layer.
  */
 class DB_DateMapperTest extends DB_MapperTestBase
 {

@@ -9,8 +9,7 @@ use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperBase;
 use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperEvents;
 
 /**
- * DB_EventMapperTest
- * Unit tests for DB_EventMapper database persistence layer.
+ * DB_EventMapperTest - Unit tests for DB_EventMapper database persistence layer.
  */
 class DB_EventMapperTest extends DB_MapperTestBase
 {

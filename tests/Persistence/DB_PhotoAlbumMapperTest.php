@@ -14,8 +14,7 @@ use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperPhotoAlbums;
 use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperPhotos;
 
 /**
- * DB_PhotoAlbumMapperTest
- * Unit tests for DB_PhotoAlbumMapper persistence layer.
+ * DB_PhotoAlbumMapperTest - Unit tests for DB_PhotoAlbumMapper persistence layer.
  */
 class DB_PhotoAlbumMapperTest extends DB_MapperTestBase
 {

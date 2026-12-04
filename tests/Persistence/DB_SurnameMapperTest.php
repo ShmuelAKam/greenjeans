@@ -8,8 +8,7 @@ use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperBase;
 use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperSurnames;
 
 /**
- * DB_SurnameMapperTest
- * Unit tests for DB_SurnameMapper persistence layer.
+ * DB_SurnameMapperTest - Unit tests for DB_SurnameMapper persistence layer.
  */
 class DB_SurnameMapperTest extends DB_MapperTestBase
 {

@@ -824,7 +824,7 @@ class API_Profile extends API_Base
     {
         $API_Wrap = API_Wrapper::getInstance();
 
-        if (!array_key_exists($fieldName, $this->values) || $force)
+        if (!isset($this->values[$fieldName]) || $force)
         {
             // Call API to get field if not set in object (or if user wants to
             // force a get (e.g. after they think it's been updated since
@@ -837,7 +837,7 @@ class API_Profile extends API_Base
             $fieldArray = $API_Wrap->callAPI($fieldURL);
             // -------------------------------
 
-            if ($fieldArray == null || !array_key_exists($fieldName, $fieldArray))
+            if (!isset($fieldArray[$fieldName]))
             {
                 // API call did NOT return field.
                 if (!$isArray)
@@ -848,6 +848,15 @@ class API_Profile extends API_Base
                 {
                     return [];
                 }
+            }
+
+            // Handle special case of enum field.
+
+            if ($fieldName === 'gender')
+            {
+                $this->values ['gender'] = API_Gender::from($fieldArray ['gender']);
+
+                return $this->values ['gender'];
             }
 
             // API always returns an array (or NULL). Check if this is an array of arrays.
@@ -2627,21 +2636,7 @@ class API_Profile extends API_Base
 
     public function getGender(bool $force = false): API_Gender
     {
-        // Get string from API and convert it to the API_Gender enum.
-        $genderString = $this->getFieldString('gender', $force);
-
-        if ($genderString != '')
-        {
-            $gender = API_Gender::from($genderString);
-        }
-        else
-        {
-            $gender = API_Gender::Unknown;
-        }
-
-        $this->values ['gender'] = $gender;
-
-        return $gender;
+        return $this->getFieldObj('gender', $force);
     }
 
     public function getGUID(bool $force = false): string
@@ -3137,7 +3132,7 @@ class API_Profile extends API_Base
 
     public function setGender(API_Gender  $gender): void
     {
-        $this->setFieldString('gender', $gender->value);
+        $this->setFieldObject('gender', $gender);
     }
 
     public function setIsAlive(bool    $is_alive): void

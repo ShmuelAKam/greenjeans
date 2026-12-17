@@ -17,6 +17,7 @@ rsync -rlvzc $DRY_RUN --delete --no-p --no-t \
   --exclude="/vendor/***" \
   --exclude="/tests/Api/fixtures*/***" \
   --exclude="/tests/Api/files/***" \
+  --exclude="/tests/Api/log/***" \
   --exclude="/.settings/" \
   --exclude="/.project" \
   --exclude="/.buildpath" \

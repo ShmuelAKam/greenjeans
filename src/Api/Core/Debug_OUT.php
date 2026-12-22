@@ -4,6 +4,10 @@ namespace ShmuelAKam\Greenjeans\Api\Core;
 
 //=====================================================
 // Debug-OUT.php - Some generic functions for debug output.
+// This file is autoloaded. So to use the functions you just need to add the
+// following to your files:
+// use function ShmuelAKam\Greenjeans\Api\Core\[function name];
+
 
 /**
  * Convert bool values to string.
@@ -161,4 +165,36 @@ function getCaller(): string
     }
 
     return 'Global Scope';
+}
+
+function getStack (int $depth = 5): void
+{
+    // Capture up to 3 frames to see past the constructor
+    $trace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS);
+
+    // If index 1 exists, we have a caller
+    if (isset($trace[1]['function']))
+    {
+        foreach ($trace as $ind => $frame)
+        {
+            if ($frame['class'] === 'PHPUnit\Framework\TestCase'
+                || $ind == $depth + 1)
+            {
+                break;
+            }
+
+            if ($ind > 0)
+            {
+                $class = $frame['class'] ?? '';
+                $type  = $frame['type'] ?? '';
+                $func  = $frame['function'];
+
+                echo "$class $type $func\r\n";
+            }
+        }
+
+        return;
+    }
+
+    echo 'Global Scope';
 }

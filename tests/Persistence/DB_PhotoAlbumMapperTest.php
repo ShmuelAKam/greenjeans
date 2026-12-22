@@ -6,6 +6,7 @@ use ShmuelAKam\Greenjeans\Api\API_Photo;
 use ShmuelAKam\Greenjeans\Api\API_PhotoAlbum;
 use ShmuelAKam\Greenjeans\Api\API_Profile;
 use ShmuelAKam\Greenjeans\Api\Data\API_PhotoImageSizeMap;
+use ShmuelAKam\Greenjeans\Api\Data\API_ProfileSource;
 use ShmuelAKam\Greenjeans\Persistence\Mappers\DB_PhotoAlbumMapper;
 use ShmuelAKam\Greenjeans\Persistence\Mappers\DB_PhotoMapper;
 use ShmuelAKam\Greenjeans\Tests\Api\Help\FactoryBase;
@@ -83,11 +84,18 @@ class DB_PhotoAlbumMapperTest extends DB_MapperTestBase
         if ($expectedPhotosLoaded)
         {
             $expectedPhotos = array_map(
-                fn(API_Profile $p) => $p->makeParamArray(allFields: false, forDB: false),
+                fn(API_Profile $p) => $p->makeParamArray(
+                    allFields: false,
+                    source: API_ProfileSource::DB_Layer,
+                ),
                 $expected->getPhotos()->getList(),
             );
+
             $actualPhotos = array_map(
-                fn(API_Profile $p) => $p->makeParamArray(allFields: false, forDB: false),
+                fn(API_Profile $p) => $p->makeParamArray(
+                    allFields: false,
+                    source: API_ProfileSource::DB_Layer,
+                ),
                 $actual->getPhotos()->getList(),
             );
 

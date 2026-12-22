@@ -4,6 +4,7 @@ namespace ShmuelAKam\Greenjeans\Api;
 
 use ShmuelAKam\Greenjeans\Api\Core\API_Wrapper;
 use ShmuelAKam\Greenjeans\Api\Data\API_Event;
+use ShmuelAKam\Greenjeans\Api\Data\API_ProfileSource;
 
 /**
  * The API_Union object exist only in the context of an API_Profile object.
@@ -141,7 +142,10 @@ class API_Union extends API_Base
     {
         $API_Wrap = API_Wrapper::getInstance();
 
-        $addParamArray = $person->makeParamArray(true);
+        $addParamArray = $person->makeParamArray(
+            allFields: true,
+            source: API_ProfileSource::Add_API,
+        );
 
         if ($modifier != '')
         {

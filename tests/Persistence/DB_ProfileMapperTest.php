@@ -3,6 +3,7 @@
 namespace ShmuelAKam\Greenjeans\Tests\Persistence;
 
 use ShmuelAKam\Greenjeans\Api\API_Profile;
+use ShmuelAKam\Greenjeans\Api\Data\API_ProfileSource;
 use ShmuelAKam\Greenjeans\Persistence\Mappers\DB_ProfileMapper;
 use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperBase;
 use ShmuelAKam\Greenjeans\Tests\Persistence\Help\FactoryMapperProfiles;
@@ -47,8 +48,8 @@ class DB_ProfileMapperTest extends DB_MapperTestBase
      */
     protected function assertEqualsProfile(API_Profile $expected, API_Profile $actual, string $message = ''): void
     {
-        $exp = $expected->makeParamArray(allFields: true, forDB: true);
-        $act = $actual->makeParamArray(allFields: true, forDB: true);
+        $exp = $expected->makeParamArray(allFields: true, source: API_ProfileSource::DB_Layer);
+        $act = $actual->makeParamArray(allFields: true, source: API_ProfileSource::DB_Layer);
 
         // 1. Primary Identifiers & Scalar Core Fields
         self::assertEquals($exp['id'] ?? '', $act['id'] ?? '', $message . ' [id mismatch]');
@@ -186,7 +187,10 @@ class DB_ProfileMapperTest extends DB_MapperTestBase
 
         $this->assertNotNull($retrieved);
 
-        $retrievedParams = $retrieved->makeParamArray(allFields: true, forDB: true);
+        $retrievedParams = $retrieved->makeParamArray(
+            allFields: true,
+            source: API_ProfileSource::DB_Layer,
+        );
 
         $this->assertEquals('Jean', $retrievedParams['first_name'] ?? null);
         $this->assertEquals('Dupont', $retrievedParams['last_name'] ?? null);

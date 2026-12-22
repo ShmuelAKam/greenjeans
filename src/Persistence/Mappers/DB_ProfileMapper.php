@@ -7,6 +7,7 @@ use ShmuelAKam\Greenjeans\Api\API_Profile;
 use ShmuelAKam\Greenjeans\Api\Data\API_Event;
 use ShmuelAKam\Greenjeans\Api\Data\API_Location;
 use ShmuelAKam\Greenjeans\Api\Data\API_PhotoImageSizeMap;
+use ShmuelAKam\Greenjeans\Api\Data\API_ProfileSource;
 use ShmuelAKam\Greenjeans\Persistence\Mappers\Core\DB_BaseMapper;
 use ShmuelAKam\Greenjeans\Persistence\Mappers\Core\DB_LinkTableMapper;
 use ShmuelAKam\Greenjeans\Persistence\Mappers\Data\DB_EventMapper;
@@ -119,7 +120,10 @@ class DB_ProfileMapper extends DB_BaseMapper
         $this->runInTransaction(function () use ($profile, $clear): void
         {
             $profileID = $profile->getId();
-            $v         = $profile->makeParamArray(allFields: true, forDB: true);
+            $v         = $profile->makeParamArray(
+                allFields: true,
+                source: API_ProfileSource::DB_Layer,
+            );
 
             // 1. Sub-object Creation
 

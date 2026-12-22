@@ -7,7 +7,13 @@ use ShmuelAKam\Greenjeans\Api\Data\API_Location;
 use ShmuelAKam\Greenjeans\Api\Data\API_Name;
 use ShmuelAKam\Greenjeans\Api\Data\API_PhotoImageSizeMap;
 
-// TestProfiles::setup(); Is called in the bootstrap code, in GlobalSetup.php
+/**
+ * Test variables for four complete profiles: Adam, Seth, Enosh and Myself.
+ * These are variables and NOT const, because they include sub-objects that
+ * must be created and added at run-time.
+ *
+ * TestProfiles::setup(); Is called in the bootstrap code, in GlobalSetup.php
+ */
 
 class TestProfiles
 {
@@ -103,14 +109,6 @@ class TestProfiles
         }
 
     }
-
-    // =====================================================================
-
-    /**
-     * Test variables for four complete profiles: Adam, Seth, Enosh and Myself.
-     * These are variables and NOT const, because they include sub-objects that
-     * must be created and added at run-time.
-     */
 
     //=====================================================================
     //

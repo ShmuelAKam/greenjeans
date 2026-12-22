@@ -10,7 +10,6 @@ use ShmuelAKam\Greenjeans\Tests\Api\Help\FactoryDates;
  * API_Date test case.
  * The API_Date class is a basic data-structure. It does NOT have
  * any API of it's own. So the server is NOT needed to test it.
- * TODO this class is NOT implemented!
  */
 class API_DateTest extends API_BaseTest
 {

@@ -234,7 +234,7 @@ class FactoryProfiles extends FactoryBase
      */
     public function makeCloneFromArray(array $profileParam): API_Profile
     {
-        // The $skeleton is NOT a server object. It just created to copy the data from.
+        // The $skeleton is NOT a server object. It was created just to copy the data from.
         // newFromArray can NOT be used directly, as the data in $profileParam is NOT
         // coming from the server.
         $skeleton = API_Profile::newFromArray($profileParam);
@@ -277,7 +277,15 @@ class FactoryProfiles extends FactoryBase
         {
             // Copy life Events and whatever more.
 
-            $clone->setFullName($firstName, $fullName->getMiddleName(), $lastName, $fullName->getMaidenName(), $fullName->getSuffix(), $fullName->getTitle(), $fullName->getDisplayName());
+            $clone->setFullName(
+                $firstName,
+                $fullName->getMiddleName(),
+                $lastName,
+                $fullName->getMaidenName(),
+                $fullName->getSuffix(),
+                $fullName->getTitle(),
+                $fullName->getDisplayName(),
+            );
 
             $birthEvent   = $base->getBirth();
             $baptismEvent = $base->getBaptism();
@@ -304,15 +312,20 @@ class FactoryProfiles extends FactoryBase
                 $clone->setDeath($deathEvent);
             }
 
-            $clone->setCauseOfDeath($base->getCauseOfDeath());
+            $causeOfDeath = $base->getCauseOfDeath();
+            if ($causeOfDeath !== null)
+            {
+                $clone->setCauseOfDeath($causeOfDeath);
+            }
 
             $currentResidence = $base->getCurrentResidence();
-            if ($currentResidence != null)
+            if ($currentResidence !== null)
             {
                 $clone->setCurrentResidence($currentResidence);
             }
 
-            $clone->setAboutMe($base->getAboutMe());
+            $aboutMe = $base->getAboutMe();
+            $clone->setAboutMe($aboutMe);
 
             $clone->update();
         }

@@ -167,7 +167,7 @@ function getCaller(): string
     return 'Global Scope';
 }
 
-function getStack (int $depth = 5): void
+function getStack(int $depth = 5): void
 {
     // Capture up to 3 frames to see past the constructor
     $trace = debug_backtrace(DEBUG_BACKTRACE_IGNORE_ARGS);
@@ -185,7 +185,7 @@ function getStack (int $depth = 5): void
 
             if ($ind > 0)
             {
-                $class = $frame['class'] ?? '';
+                $class = $frame['class'];
                 $type  = $frame['type'] ?? '';
                 $func  = $frame['function'];
 

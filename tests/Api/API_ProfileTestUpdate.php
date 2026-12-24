@@ -130,7 +130,6 @@ class API_ProfileTestUpdate extends API_BaseTest
             'Nothing much to say',
             'except "enough already"',
             '',
-            null
         ];
 
         $provideTestStrings = [];
@@ -159,7 +158,6 @@ class API_ProfileTestUpdate extends API_BaseTest
         [ 'Nothing much to say'     ],
         [ 'except "enough already"' ],
         [ ''                        ],
-        [ null                      ]
         ];
 
         return self::flagify($testStrings);

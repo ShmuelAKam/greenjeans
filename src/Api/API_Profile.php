@@ -10,10 +10,12 @@ use ShmuelAKam\Greenjeans\Api\Data\API_Date;
 use ShmuelAKam\Greenjeans\Api\Data\API_Event;
 use ShmuelAKam\Greenjeans\Api\Data\API_Gender;
 use ShmuelAKam\Greenjeans\Api\Data\API_Location;
+use ShmuelAKam\Greenjeans\Api\Data\API_MergeResult;
 use ShmuelAKam\Greenjeans\Api\Data\API_Name;
 use ShmuelAKam\Greenjeans\Api\Data\API_Path;
 use ShmuelAKam\Greenjeans\Api\Data\API_PhoneNumber;
 use ShmuelAKam\Greenjeans\Api\Data\API_PhotoImageSizeMap;
+use ShmuelAKam\Greenjeans\Api\Data\API_ProfileSource;
 
 use function ShmuelAKam\Greenjeans\Api\Core\boolToString;
 use function ShmuelAKam\Greenjeans\Api\Core\print_rr;
@@ -166,69 +168,71 @@ class API_Profile extends API_Base
     ];
 
     /**
-     * White list of fields that can be processed into the $values array. Other
-     * fields can be sent, but must be processed individually. The array is
-     * structured with the values as keys for maximal access speed, instead of
-     * searching the entire array for a value.
-     * @var array<string, bool>
+     * White list of fields API fields that can be processed into/from the $values
+     * array. Other fields can be sent, but typically require special handling and
+     * must be processed individually. Each row in the array indicates which API
+     * operations can be done with each field.
+     *
+     * The string keys of the operations match up with API_ProfileSource values.
+     * @var array<string, array<string, bool>>
      */
     private const VALID_API_KEYS = [
-        'about_me'             => true,
-        'baptism'              => true,
-        'big_tree'             => true,
-        'birth'                => true,
-        'block_exists'         => true,
-        'burial'               => true,
-        'cause_of_death'       => true,
-        'claimed'              => true,
-        'created_at'           => true,
-        'created_by'           => true,
-        'creator'              => true,
-        'curator'              => true,
-        'current_residence'    => true,
-        'death'                => true,
-        'detail_strings'       => true,
-        'display_name'         => true,
-        'documents_updated_at' => true,
-        'email'                => true,
-        'events'               => true,
-        'first_name'           => true,
-        'gender'               => true,
-        'get_email'            => true,
-        'guid'                 => true,
-        'id'                   => true,
-        'is_alive'             => true,
-        'language'             => true,
-        'last_name'            => true,
-        'locked'               => true,
-        'maiden_name'          => true,
-        'managers'             => true,
-        'master_profile'       => true,
-        'merge_note'           => true,
-        'merge_pending'        => true,
-        'merged_into'          => true,
-        'middle_name'          => true,
-        'mugshot_urls'         => true,
-        'name'                 => true,
-        'names'                => true,
-//      'nicknames'            => TRUE, Is actually a valid field but requires unique
-//                                      processing. So removing it and handling it by
-//                                      itself makes more sense.
-        'occupation'           => true,
-        'phone_numbers'        => true,
-        'photos_updated_at'    => true,
-        'premium_start_date'   => true,
-        'profile_url'          => true,
-        'project_ids'          => true,
-        'public'               => true,
-        'relationship'         => true,
-        'requested_merges'     => true,
-        'suffix'               => true,
-        'title'                => true,
-        'unions'               => true,
-        'updated_at'           => true,
-        'url'                  => true,
-        'videos_updated_at'    => true
+        'about_me'             => [ 'add' => true,  'update' => true,  'server' => true, 'db' => true, 'test' => true, ],
+        'baptism'              => [ 'add' => true,  'update' => true,  'server' => true, 'db' => true, 'test' => true, ],
+        'big_tree'             => [ 'add' => false, 'update' => false, 'server' => true, 'db' => true, 'test' => true, ],
+        'birth'                => [ 'add' => true,  'update' => true,  'server' => true, 'db' => true, 'test' => true, ],
+        'block_exists'         => [ 'add' => false, 'update' => false, 'server' => true, 'db' => true, 'test' => true, ],
+        'burial'               => [ 'add' => true,  'update' => true,  'server' => true, 'db' => true, 'test' => true, ],
+        'cause_of_death'       => [ 'add' => true,  'update' => true,  'server' => true, 'db' => true, 'test' => true, ],
+        'claimed'              => [ 'add' => false, 'update' => false, 'server' => true, 'db' => true, 'test' => true, ],
+        'created_at'           => [ 'add' => false, 'update' => false, 'server' => true, 'db' => true, 'test' => true, ],
+        'created_by'           => [ 'add' => false, 'update' => false, 'server' => true, 'db' => true, 'test' => true, ],
+        'creator'              => [ 'add' => false, 'update' => false, 'server' => true, 'db' => true, 'test' => true, ],
+        'curator'              => [ 'add' => false, 'update' => false, 'server' => true, 'db' => true, 'test' => true, ],
+        'current_residence'    => [ 'add' => false, 'update' => true,  'server' => true, 'db' => true, 'test' => true, ],
+        'death'                => [ 'add' => true,  'update' => true,  'server' => true, 'db' => true, 'test' => true, ],
+        'detail_strings'       => [ 'add' => false, 'update' => false, 'server' => true, 'db' => true, 'test' => true, ],
+        'display_name'         => [ 'add' => true,  'update' => true,  'server' => true, 'db' => true, 'test' => true, ],
+        'documents_updated_at' => [ 'add' => false, 'update' => false, 'server' => true, 'db' => true, 'test' => true, ],
+        'email'                => [ 'add' => true,  'update' => false, 'server' => true, 'db' => true, 'test' => true, ],
+        'events'               => [ 'add' => false, 'update' => false, 'server' => true, 'db' => true, 'test' => true, ],
+        'first_name'           => [ 'add' => true,  'update' => true,  'server' => true, 'db' => true, 'test' => true, ],
+        'gender'               => [ 'add' => true,  'update' => true,  'server' => true, 'db' => true, 'test' => true, ],
+        'get_email'            => [ 'add' => false, 'update' => false, 'server' => true, 'db' => true, 'test' => true, ],
+        'guid'                 => [ 'add' => false, 'update' => false, 'server' => true, 'db' => true, 'test' => true, ],
+        'id'                   => [ 'add' => false, 'update' => false, 'server' => true, 'db' => true, 'test' => true, ],
+        'is_alive'             => [ 'add' => true,  'update' => true,  'server' => true, 'db' => true, 'test' => true, ],
+        'language'             => [ 'add' => false, 'update' => false, 'server' => true, 'db' => true, 'test' => true, ],
+        'last_name'            => [ 'add' => true,  'update' => true,  'server' => true, 'db' => true, 'test' => true, ],
+        'locked'               => [ 'add' => false, 'update' => true,  'server' => true, 'db' => true, 'test' => true, ],
+        'maiden_name'          => [ 'add' => true,  'update' => true,  'server' => true, 'db' => true, 'test' => true, ],
+        'managers'             => [ 'add' => false, 'update' => false, 'server' => true, 'db' => true, 'test' => true, ],
+        'master_profile'       => [ 'add' => false, 'update' => false, 'server' => true, 'db' => true, 'test' => true, ],
+        'merge_note'           => [ 'add' => true,  'update' => true,  'server' => true, 'db' => true, 'test' => true, ],
+        'merge_pending'        => [ 'add' => false, 'update' => false, 'server' => true, 'db' => true, 'test' => true, ],
+        'merged_into'          => [ 'add' => false, 'update' => false, 'server' => true, 'db' => true, 'test' => true, ],
+        'middle_name'          => [ 'add' => true,  'update' => true,  'server' => true, 'db' => true, 'test' => true, ],
+        'mugshot_urls'         => [ 'add' => false, 'update' => false, 'server' => true, 'db' => true, 'test' => true, ],
+        'name'                 => [ 'add' => false, 'update' => false, 'server' => true, 'db' => true, 'test' => true, ],
+        'names'                => [ 'add' => true,  'update' => true,  'server' => true, 'db' => true, 'test' => true, ],
+//      'nicknames'            => Is also a valid field but it requires unique
+//                                processing. So removing it from this list
+//                                and handling it by itself makes more sense.
+        'occupation'           => [ 'add' => true,  'update' => true,  'server' => true, 'db' => true, 'test' => true, ],
+        'phone_numbers'        => [ 'add' => false, 'update' => false, 'server' => true, 'db' => true, 'test' => true, ],
+        'photos_updated_at'    => [ 'add' => false, 'update' => false, 'server' => true, 'db' => true, 'test' => true, ],
+        'premium_start_date'   => [ 'add' => false, 'update' => false, 'server' => true, 'db' => true, 'test' => true, ],
+        'profile_url'          => [ 'add' => false, 'update' => false, 'server' => true, 'db' => true, 'test' => true, ],
+        'project_ids'          => [ 'add' => false, 'update' => false, 'server' => false,'db' => true, 'test' => true, ],
+        'public'               => [ 'add' => true,  'update' => true,  'server' => true, 'db' => true, 'test' => true, ],
+        'relationship'         => [ 'add' => false, 'update' => false, 'server' => true, 'db' => true, 'test' => true, ],
+        'requested_merges'     => [ 'add' => false, 'update' => false, 'server' => true, 'db' => true, 'test' => true, ],
+        'suffix'               => [ 'add' => true,  'update' => true,  'server' => true, 'db' => true, 'test' => true, ],
+        'title'                => [ 'add' => true,  'update' => true,  'server' => false,'db' => true, 'test' => true, ],
+        'unions'               => [ 'add' => false, 'update' => false, 'server' => true, 'db' => true, 'test' => true, ],
+        'updated_at'           => [ 'add' => false, 'update' => false, 'server' => true, 'db' => true, 'test' => true, ],
+        'url'                  => [ 'add' => false, 'update' => false, 'server' => true, 'db' => true, 'test' => true, ],
+        'videos_updated_at'    => [ 'add' => false, 'update' => false, 'server' => true, 'db' => true, 'test' => true, ],
     ];
 
     // -----------------------------------------------------
@@ -302,14 +306,21 @@ class API_Profile extends API_Base
     // Functions to handle results from API calls, and prepare parameters for POST calls.
 
     /**
-     * Update object from return-values from API.
+     * @internal
+     * Update object from return-values from API (or DB or factories).
      * This function is NOT meant to be used by the user. It is only public
      * because of some quirk of the API_Union class, which needs it for the
      * {@link API_Union::addChild and @link API_Union::addPartner functions.}
      * @param array<string, mixed|array<string, mixed>> $arrayValues
+     * @param bool  $fromDB The $arrayValues was received from the persistence layer.
      */
-    public function updateFromArray(array $arrayValues, bool $fromDB = false): void
+    public function updateFromArray(array $arrayValues, bool $fromDB = false, ?bool $updateAll = null): void
     {
+        if ($updateAll == null)
+        {
+            $updateAll = !$this->isBrief();
+        }
+
         // List of fields that are objects that need to be handled
         // differently. See updateFieldObject function.
 
@@ -343,15 +354,41 @@ class API_Profile extends API_Base
         unset($arrayValues ['public']);
 
         //--------------------------------------------------
-        // Set all fields in the $values array.
+        // Handle special case: Gender enum field.
 
-        $isBrief = $this->isBrief();
+        if (isset($arrayValues ['gender']))
+        {
+            if (is_string($arrayValues ['gender']))
+            {
+                $this->values ['gender'] = API_Gender::from($arrayValues ['gender']);
+            }
+            elseif ($arrayValues ['gender'] instanceof API_Gender)
+            {
+                $this->values ['gender'] = $arrayValues ['gender'];
+            }
+
+            unset($arrayValues ['gender']);
+        }
+        //         else
+        //         {
+        //             // The Geni Server does NOT send values that are "null". For example
+        //             // fields that are false. The same for Gender. So if it's not sent,
+        //             // we know it is 'unknown'.
+        //             $this->values ['gender'] = API_Gender::Unknown;
+        //         }
+
+        //--------------------------------------------------
+        // Set all fields in the $values array.
 
         foreach ($arrayValues as $fieldName => $updateVal)
         {
+            // Don't need to check a specific operation in VALID_API_KEYS
+            // when handling replies from the Server. Just that the field
+            // exists
+
             if (isset(self::VALID_API_KEYS [$fieldName]))
             {
-                if (!$isBrief || isset($this->setFields [$fieldName]))
+                if ($updateAll || isset($this->setFields [$fieldName]))
                 {
                     if (!isset($complexFields [$fieldName]))
                     {
@@ -441,89 +478,68 @@ class API_Profile extends API_Base
     }
 
     /**
-     * Create array from field values. For POST calls to API.
+     * Create array from field values.
      * @param  bool $allFields  Copy ALL fields from object into array of param
      *                          values, or only those that were SET,  using the
      *                          various set functions.
+     * @param  API_ProfileSource $source  Indicates WHERE the object data is from.
      * @return array<string, mixed>
      */
-    public function makeParamArray(bool $allFields, bool $forDB = false): array
+    public function makeParamArray(bool $allFields, API_ProfileSource $source): array
     {
-        // TODO verify which fields are NOT sent as param.
+        if ($source === API_ProfileSource::DB_Layer || $source === API_ProfileSource::Test_Call)
+        {
+            $allFields = true;
+        }
 
         $paramArray = [];
 
-        foreach ($this->values as $fieldName => $updateVal)
+        foreach ($this->values as $fieldName => $fieldValue)
         {
             if ($allFields || isset($this->setFields [$fieldName]))
             {
-                if (isset(self::VALID_API_KEYS [$fieldName]))
+                if (isset(self::VALID_API_KEYS [$fieldName][$source->value])
+                    && self::VALID_API_KEYS [$fieldName][$source->value])
                 {
-                    if (is_array($this->values[$fieldName]))
-                    {
-                        // Check if array of objects, otherwise copy as is.
-                        $firstKey = array_key_first($this->values[$fieldName]);
-                        $firstVal = $this->values[$fieldName][$firstKey];
-
-                        if (is_object($firstVal))
-                        {
-                            foreach ($this->values[$fieldName] as $fieldKey => $fieldValue)
-                            {
-                                $paramArray [$fieldName][$fieldKey] = $fieldValue->makeParamArray();
-                            }
-                        }
-                        else
-                        {
-                            $paramArray [$fieldName] = $updateVal;
-                        }
-                    }
-                    elseif (is_object($this->values[$fieldName]))
-                    {
-                        // Object fields.
-                        if ($this->values[$fieldName] instanceof API_Gender)
-                        {
-                            // Gender enum.
-                            $paramArray [$fieldName] = $this->values[$fieldName]->value;
-                        }
-                        else
-                        {
-                            $paramArray [$fieldName] = $updateVal->makeParamArray();
-                        }
-                    }
-                    else
-                    {
-                        // All other fields.
-                        $paramArray [$fieldName] = $updateVal;
-                    }
+                    $paramArray [$fieldName] = $this->makeParamValue($fieldName, $fieldValue);
                 }
             }
         }
 
         if (isset($this->values['nicknames']))
         {
-            // nicknames field. Convert to comma separated list.
+            if ($allFields || isset($this->setFields ['nicknames']))
+            {
+                // nicknames field. Convert to comma separated list.
 
-            $paramArray ['nicknames'] = implode(',', $this->values['nicknames']);
+                $paramArray ['nicknames'] = implode(',', $this->values['nicknames']);
+            }
         }
 
-        if (!$forDB)
-        {
-            // These three array are sets of key values. Combine as relevant and
-            // create a string of the field names from the results.
+        // Finished processing all entries in $values.
+        // --------------------------------------------------
 
-            if ($allFields)
-            {
-                $allFieldNames = self::BRIEF_FIELDS + $this->values;
-            }
-            else
-            {
-                $allFieldNames = self::BRIEF_FIELDS + $this->setFields;
-            }
+        //         if ($source != API_ProfileSource::DB_Layer)
+        //         {
+        //             // These three array are sets of key values. Combine as relevant and
+        //             // create a string of the field names from the results.
 
-            // Add list of fields to show in results.
-            $paramArray ['fields'] = implode(',', array_keys($allFieldNames));
-        }
-        else
+        //             $briefFieldNames = array_keys(self::BRIEF_FIELDS);
+
+        //             if ($allFields)
+        //             {
+        //                 $allFieldNames = array_unique(array_merge($briefFieldNames, array_keys($this->values)));
+        //             }
+        //             else
+        //             {
+        //                 $allFieldNames = array_unique(array_merge($briefFieldNames, $this->setFields));
+        //             }
+
+        //             // Add list of fields to show in results.
+        //             $paramArray ['fields'] = implode(',', $allFieldNames);
+        //         }
+
+        if ($source === API_ProfileSource::DB_Layer)
         {
             // Making parameters for DB save. Include collections.
             // Collections are NOT sent to the API Server.
@@ -552,6 +568,56 @@ class API_Profile extends API_Base
         }
 
         return $paramArray;
+    }
+
+    /**
+     * Process single field from $values into array value for {@link API_Profile::makeParamArray}.
+     * @param  string $fieldName
+     * @param  mixed  $value
+     * @return mixed
+     */
+    private function makeParamValue(string $fieldName, mixed $value): mixed
+    {
+        $paramValue = null;
+
+        if (is_array($this->values[$fieldName]))
+        {
+            // Check if array of objects, otherwise copy as is.
+            $firstKey = array_key_first($this->values[$fieldName]);
+            $firstVal = $this->values[$fieldName][$firstKey];
+
+            if (is_object($firstVal))
+            {
+                foreach ($this->values[$fieldName] as $fieldKey => $fieldValue)
+                {
+                    $paramValue[$fieldKey] = $fieldValue->makeParamArray();
+                }
+            }
+            else
+            {
+                $paramValue = $value;
+            }
+        }
+        elseif (is_object($this->values[$fieldName]))
+        {
+            // Object fields.
+            if ($this->values[$fieldName] instanceof API_Gender)
+            {
+                // Gender enum.
+                $paramValue = $this->values[$fieldName]->value;
+            }
+            else
+            {
+                $paramValue = $value->makeParamArray();
+            }
+        }
+        else
+        {
+            // All other fields (not an array or an object). Copy as is.
+            $paramValue = $value;
+        }
+
+        return $paramValue;
     }
 
     //-----------------------------------------------------
@@ -842,7 +908,16 @@ class API_Profile extends API_Base
                 // API call did NOT return field.
                 if (!$isArray)
                 {
-                    return null;
+                    if ($fieldName === 'gender')
+                    {
+                        $this->values ['gender'] = API_Gender::Unknown;
+
+                        return $this->values ['gender'];
+                    }
+                    else
+                    {
+                        return null;
+                    }
                 }
                 else
                 {
@@ -859,21 +934,33 @@ class API_Profile extends API_Base
                 return $this->values ['gender'];
             }
 
-            // API always returns an array (or NULL). Check if this is an array of arrays.
+            // API always returns an array (or NULL). Check if this is an array
+            // of arrays.
 
-            if (!is_array($fieldArray [$fieldName][array_key_first($fieldArray [$fieldName])]))
+            $firstKey = array_key_first($fieldArray [$fieldName]);
+
+            if (!is_array($fieldArray [$fieldName][$firstKey]))
             {
+                // NOT an array of arrays, only single object.
+
+                $objectFromArray = $className::newFromArray($fieldArray [$fieldName]);
+
                 if (!$isArray)
                 {
-                    $this->values [$fieldName] = $className::newFromArray($fieldArray [$fieldName]);
+                    $this->values [$fieldName] = $objectFromArray;
                 }
                 else
                 {
-                    $this->values [$fieldName] = [ $className::newFromArray($fieldArray [$fieldName]) ];
+                    // An array was expected, so wrap the single value.
+
+                    $this->values [$fieldName] = [ $objectFromArray ];
                 }
             }
             else
             {
+                // An array of arrays. Need to make an object from each internal
+                // array.
+
                 $objArray = [];
                 foreach ($fieldArray [$fieldName] as $objKey => $objValue)
                 {
@@ -895,16 +982,10 @@ class API_Profile extends API_Base
     /**
      * Set a string field in the $values array.
      * @param  string $fieldName  API name of field to set.
-     * @param  string $value      Set to empty string '' if NULL.
-     * TODO Check why this accepts NULL.
+     * @param  string $value      Defaults to empty string ''.
      */
-    private function setFieldString(string $fieldName, ?string $value): void
+    private function setFieldString(string $fieldName, string $value = ''): void
     {
-        if ($value == null)
-        {
-            $value = '';
-        }
-
         $this->values [$fieldName] = $value;
 
         $this->setSetFields($fieldName);
@@ -1037,227 +1118,73 @@ class API_Profile extends API_Base
     /**
      * @internal
      * Function for TESTING only. Compare object to test array with same values.
-     * @param array <string, mixed> $testArray  Values to compare to.
-     * @param bool  $report     Dump full report of differences.
-     * @return bool             TRUE when identical.
+     * @param  array <string, mixed> $testArray  Values to compare to.
+     * @param  bool  $report          Dump full report of differences.
+     * @param  bool  $partialCompare  Do NOT compare all fields.
+     * @return bool TRUE when identical.
      */
-    public function compareToArray(array $testArray, bool $report = false, bool $isBrief = false): bool
+    public function compareToArray(array $testArray, bool $report = false, bool $partialCompare = false): bool
     {
-        $profilesSame = true;
+        static $IGNORE_PARTIAL_FIELDS = [
+            'url',
+            'profile_url',
+            'birth_order',
+            'claimed',
+            'created_by',
+            'creator',
+            'created_at',
+            'deleted',
+            'updated_at',
+            'living',
+        ];
 
-        if (!$isBrief)
+        $profilesSame    = true;
+        $differences     = [];
+        $differentArrays = [];
+
+        if (!$partialCompare)
         {
             // Check arrays of references.
-            if ($testArray ['projects'] != $this->projects
-                || $testArray ['documents'] != $this->documents
-                || $testArray ['photos'] != $this->photos
-                || $testArray ['videos'] != $this->videos)
+
+            if (!isset($testArray ['projects']) || $testArray ['projects'] != $this->projects)
             {
-                $profilesSame = false;
-                if ($report)
-                {
-                    echo "One of the arrays is different\r\n";
-                }
+                $differentArrays [] = 'projects';
+                $profilesSame       = false;
+            }
 
-                if ($testArray ['projects'] != $this->projects)
-                {
-                    if ($report)
-                    {
-                        echo "projects array is different\r\n";
-                    }
+            if (!isset($testArray ['documents']) || $testArray ['documents'] != $this->documents)
+            {
+                $differentArrays [] = 'documents';
+                $profilesSame       = false;
+            }
 
-                    print_rr($testArray ['projects'], $this->projects, 40);
-                }
+            if (!isset($testArray ['photos']) || $testArray ['photos'] != $this->photos)
+            {
+                $differentArrays [] = 'photos';
+                $profilesSame       = false;
+            }
 
-                if ($testArray ['documents'] != $this->documents)
-                {
-                    if ($report)
-                    {
-                        echo "documents arrays is different\r\n";
-                    }
-
-                    print_rr($testArray ['documents'], $this->documents, 40);
-                }
-
-                if ($testArray ['photos'] != $this->photos)
-                {
-                    if ($report)
-                    {
-                        echo "photos arrays is different\r\n";
-                    }
-
-                    print_rr($testArray ['photos'], $this->photos, 40);
-                }
-
-                if ($testArray ['videos'] != $this->videos)
-                {
-                    if ($report)
-                    {
-                        echo "videos arrays is different\r\n";
-                    }
-
-                    print_rr($testArray ['videos'], $this->videos, 40);
-                }
+            if (!isset($testArray ['videos']) || $testArray ['videos'] != $this->videos)
+            {
+                $differentArrays [] = 'videos';
+                $profilesSame       = false;
             }
         }
 
+        // ----------------------------------------
         // Check 'values' array.
-        if ($profilesSame || $report)
-        {
-            foreach ($this->values as $fieldname => $field)
-            {
-                if (array_key_exists($fieldname, $testArray['values']))
-                {
-                    $fieldOK = true;
 
-                    // Field exists in both arrays.
-                    // Do field specific compares.
-
-                    switch ($fieldname)
-                    {
-                        case 'mugshot_urls':
-                        case 'photo_urls':
-                            // Ignore field, because hash values can change between calls.
-                            break;
-
-                        case 'birth':
-                        case 'death':
-                        case 'burial':
-                            // Handle fields with API_Event objects.
-                            // Complex objects require specific compare.
-
-                            $fieldOK = API_Event::__equals($field, $testArray['values'][$fieldname]);
-
-                            if (!$fieldOK)
-                            {
-                                if ($report)
-                                {
-                                    echo "Event $fieldname is different.\n";
-                                }
-                            }
-                            break;
-
-                        case 'current_residence':
-                        case 'location':
-                            $fieldOK = API_Location::__equals($field, $testArray['values'][$fieldname]);
-
-                            if (!$fieldOK)
-                            {
-                                if ($report)
-                                {
-                                    echo "$fieldname field is different.\n";
-                                }
-                            }
-                            break;
-
-                        case 'phone_numbers':
-                            $phoneArray = $testArray['values']['phone_numbers'];
-                            $fieldOK    = ($field != $phoneArray);
-
-                            if (!$fieldOK)
-                            {
-                                if ($report)
-                                {
-                                    echo "phone_numbers field is different.\n";
-                                }
-                            }
-                            break;
-
-                        default:
-                            $expected = $testArray['values'][$fieldname];
-
-                            if (is_array($field))
-                            {
-                                sort($field);
-                                sort($expected);
-                            }
-
-                            if ($field != $expected)
-                            {
-                                if ($report)
-                                {
-                                    echo "\r\n \"$fieldname\" is different.\r\n";
-                                }
-
-                                $fieldOK = false;
-                            }
-                            break;
-                    }   // End switch.
-
-                    if (!$fieldOK)
-                    {
-                        $profilesSame = false;
-
-                        if ($report)
-                        {
-                            echo "Expected:\r\n";
-                            print_r($testArray['values'][$fieldname]);
-                            echo "\r\nActual:\r\n";
-                            print_r($field);
-                        }
-                    }
-                }       // End Field exists in both arrays.
-            }           // End fields loop.
-
-            // Finished comparing all 'values' fields that exist in BOTH objects.
-            // Verify that there are NO additional fields.
-
-            $missingFields = array_diff_key($this->values, $testArray['values']);
-
-            if (count($missingFields) > 0)
-            {
-                $profilesSame = false;
-
-                if ($report)
-                {
-                    // Some keys only found in one side.
-                    foreach ($missingFields as $fieldname => $fieldValue)
-                    {
-                        if (array_key_exists($fieldname, $testArray['values']))
-                        {
-                            echo "\r\n['values']['$fieldname'] only found in testArray. Value:\r\n";
-                        }
-                        else
-                        {
-                            echo "\r\n['values']['$fieldname'] only found in this object. Value:\r\n";
-                        }
-
-                        if (is_bool($fieldValue))
-                        {
-                            echo boolToString($fieldValue);
-                        }
-                        else
-                        {
-                            print_r($fieldValue);
-                        }
-                    }
-                }
-            }
-        }
-
-        return $profilesSame;
-    }
-
-    /**
-     * @internal
-     * Function for TESTING only. Compare $values array to array in other API_Profile object.
-     * @param  API_Profile $otherProfile Profile to compare to.
-     * @param  bool  $report Dump full report of differences.
-     * @return bool          TRUE when identical.
-     */
-    public function comparePartial(API_Profile $otherProfile, bool $report = false): bool
-    {
-        // These are new profiles, so we're only comparing the 'values' arrays.
-        // The other fields don't have values yet.
-        $profilesSame = true;
+        $testValues = $testArray['values'];
 
         foreach ($this->values as $fieldname => $field)
         {
-            if (array_key_exists($fieldname, $otherProfile->values))
+            if (isset($testValues[$fieldname]))
             {
+                // Field is found in object AND array.
+
                 $fieldOK = true;
 
-                // Field exists in both profiles.
+                // Field exists in both arrays.
                 // Do field specific compares.
 
                 switch ($fieldname)
@@ -1267,57 +1194,39 @@ class API_Profile extends API_Base
                         // Ignore field, because hash values can change between calls.
                         break;
 
-                    case 'url':
-                    case 'profile_url':
-                    case 'birth_order':
-                    case 'claimed':
-                    case 'created_by':
-                    case 'creator':
-                    case 'created_at':
-                    case 'deleted':
-                    case 'updated_at':
-                    case 'living':
-                        // Ignore field, because missing from ADD replies.
-                        break;
-
                     case 'birth':
                     case 'death':
                     case 'burial':
                         // Handle fields with API_Event objects.
-                        // Complex objects require specific compare.
 
-                        $fieldOK = API_Event::__equals($field, $otherProfile->values[$fieldname]);
-
-                        if (!$fieldOK)
-                        {
-                            if ($report)
-                            {
-                                echo "Event $fieldname is different.\r\n";
-                            }
-                        }
+                        $fieldOK = API_Event::__equals($field, $testValues[$fieldname]);
                         break;
 
                     case 'current_residence':
                     case 'location':
-                        $fieldOK = API_Location::__equals($this->values[$fieldname], $otherProfile->values[$fieldname]);
+                        $fieldOK = API_Location::__equals($field, $testValues[$fieldname]);
+                        break;
 
-                        if (!$fieldOK)
-                        {
-                            if ($report)
-                            {
-                                echo "$fieldname field is different.\r\n";
-                            }
-                        }
+                    case 'phone_numbers':
+                        $fieldOK = ($field == $testValues['phone_numbers']);
+                        break;
+
+                    case 'gender':
+                        $genderEnum = API_Gender::from($testValues ['gender']);
+                        $fieldOK    = ($field == $genderEnum);
                         break;
 
                     default:
-                        if ($field != $otherProfile->values[$fieldname])
-                        {
-                            if ($report)
-                            {
-                                echo "$fieldname is different.\r\n";
-                            }
+                        $expected = $testValues[$fieldname];
 
+                        if (is_array($field))
+                        {
+                            sort($field);
+                            sort($expected);
+                        }
+
+                        if ($field != $expected)
+                        {
                             $fieldOK = false;
                         }
                         break;
@@ -1327,35 +1236,196 @@ class API_Profile extends API_Base
                 {
                     $profilesSame = false;
 
-                    if (is_string($field))
-                    {
-                        echo "Expected: '$field'\r\n";
-                    }
-                    else
-                    {
-                        echo "Expected:\r\n";
-                        print_r($field);
-                    }
+                    $differences [$fieldname] = [
+                        'expected'  => $field,
+                        'actual'    => $testValues[$fieldname],
+                        'type'      => get_debug_type($field),
+                        'object'    => is_object($field),
+                    ];
+                }   // End field NOT OK.
+            }       // End Field exists in both arrays.
+        }           // End 'values' fields loop.
 
-                    if (is_string($otherProfile->values[$fieldname]))
+        // ----------------------------------------
+        // Finished comparing all 'values' fields that exist in BOTH object
+        // and array. Verify that there are NO additional fields.
+
+        $missingFields    = array_diff_key($this->values, $testValues);
+        $missingfromThis  = [];
+        $missingfromArray = [];
+
+        if (count($missingFields) > 0)
+        {
+            $profilesSame = false;
+
+            if ($report)
+            {
+                // Some keys only found in one side.
+                foreach ($missingFields as $fieldname => $fieldValue)
+                {
+                    if (!$partialCompare || !isset($IGNORE_PARTIAL_FIELDS[$fieldname]))
                     {
-                        echo "Actual:   '{$otherProfile->values[$fieldname]}'\r\n\r\n";
+                        if (isset($testValues[$fieldname]))
+                        {
+                            $missingfromThis [$fieldname] = [
+                                'expected'  => $fieldValue,
+                                'type'      => get_debug_type($fieldValue),
+                                'object'    => is_object($fieldValue),
+                            ];
+                        }
+                        else
+                        {
+                            $missingfromArray [$fieldname] = [
+                                'expected'  => $fieldValue,
+                                'type'      => get_debug_type($fieldValue),
+                                'object'    => is_object($fieldValue),
+                            ];
+                        }
+                    }
+                }   // End of loop.
+            }       // End report.
+        }           // End of keys that are only on one side.
+
+        // ----------------------------------------
+        // Print differences.
+
+        if (!$profilesSame && $report)
+        {
+            echo "\r\n========================================\r\n";
+            echo "compareToArray\r\n\r\n";
+
+            if (count($differentArrays) > 0)
+            {
+                echo "Arrays that are different:\r\n\r\n";
+
+                foreach ($differentArrays as $arrayName)
+                {
+                    echo "$arrayName array is different:\r\n\r\n";
+
+                    if (isset($this->$arrayName) && isset($testArray [$arrayName]))
+                    {
+                        print_rr($this->$arrayName, $testArray [$arrayName], 40);
+                    }
+                    elseif (isset($this->$arrayName))
+                    {
+                        echo "Only in object.\r\n\r\n";
+                        print_r($this->$arrayName);
                     }
                     else
                     {
-                        echo "\r\nActual:\r\n";
-                        print_r($otherProfile->values[$fieldname]);
-                        echo "\r\n";
+                        echo "Only in array.\r\n\r\n";
+                        print_r($testArray [$arrayName]);
                     }
                 }
-            }       // End Field exists in both arrays.
-            else
-            {
-                // TODO Field only exists in this object.
             }
-        }           // End fields loop.
+
+            if (count($differences) > 0)
+            {
+                echo "\r\n----------------------------------------\r\n";
+                echo "Fields that are different:\r\n\r\n";
+
+                // Print differences between fields of object and array.
+                foreach ($differences as $fieldname => $field)
+                {
+                    $this->compareEchoDifference($fieldname, $field);
+                }
+            }
+
+            if (count($missingfromThis) > 0)
+            {
+                echo "\r\n----------------------------------------\r\n";
+                echo "Fields missing from \$this:\r\n\r\n";
+
+                foreach ($missingfromThis as $fieldname => $fieldValue)
+                {
+                    $this->compareEchoMissing($fieldname, $fieldValue);
+                }
+            }
+
+            if (count($missingfromArray) > 0)
+            {
+                echo "\r\n----------------------------------------\r\n";
+                echo "Fields missing from Array:\r\n\r\n";
+
+                foreach ($missingfromArray as $fieldname => $fieldValue)
+                {
+                    $this->compareEchoMissing($fieldname, $fieldValue);
+                }
+            }
+        }
 
         return $profilesSame;
+    }
+
+    /**
+     * @internal
+     * Helper function for internal compare functions
+     * @param string $fieldname
+     * @param array <string, mixed> $field
+     */
+    private function compareEchoDifference(string $fieldname, array $field): void
+    {
+        echo "$fieldname field is different.\r\n";
+
+        if ($field ['object'])
+        {
+            echo "\tExpected ({$field ['type']}):\r\n";
+            print_r($field ['expected']);
+            echo "--------------------\r\n";
+            echo "\tActual:\r\n";
+            print_r($field ['actual']);
+            echo "\r\n";
+        }
+        elseif (is_bool($field ['expected']))
+        {
+            echo "\tExpected: '" . boolToString($field ['expected']) . "'\r\n";
+            echo "\tActual: '" . boolToString($field ['actual']) . "'\r\n";
+        }
+        elseif (is_array($field ['expected']))
+        {
+            echo "\tExpected ({$field ['type']}):\r\n";
+            print_r($field ['expected']);
+            echo "--------------------\r\n";
+            echo "\tActual:\r\n";
+            print_r($field ['actual']);
+            echo "\r\n";
+        }
+        else // Not an object.
+        {
+            echo "\tExpected: '{$field ['expected']}'\r\n";
+            echo "\tActual:   '{$field ['actual']}'\r\n\r\n";
+        }
+    }
+
+    /**
+     * @internal
+     * Helper function for internal compare functions
+     * @param string $fieldname
+     * @param array <string, mixed> $field
+     */
+    private function compareEchoMissing(string $fieldname, array $field): void
+    {
+        echo str_pad($fieldname, 15) . " field is missing. ";
+
+        if ($field ['object'])
+        {
+            echo "\r\n";
+            print_r($field ['expected']);
+            echo "\r\n";
+        }
+        elseif (is_bool($field ['expected']))
+        {
+            echo "Expected: '" . boolToString($field ['expected']) . "'\r\n";
+        }
+        elseif (is_array($field ['expected']))
+        {
+            echo "Expected:\r\n";
+            print_r($field ['expected']);
+        }
+        else // Not an object.
+        {
+            echo "Expected: '{$field ['expected']}'\r\n";
+        }
     }
 
     //=====================================================
@@ -1364,9 +1434,6 @@ class API_Profile extends API_Base
 
     /**
      * Add THIS Profile as a SEPARATE branch.
-     *
-     * @return API_Profile  Updated profile (ID values, and others are added).
-     *
      * The add function can update the following fields. Use the set functions
      * on the object before adding it.
      *
@@ -1402,10 +1469,12 @@ class API_Profile extends API_Base
      *
      * Missing:
      * 'email'        string      Profile's email address.
+     *
+     * @return API_Profile  Updated profile (ID values, and others are added).
      */
     public function add(): ?API_Profile
     {
-        return $this->addRelative($this, '/add', null);
+        return $this->addRelative($this, '/add', specificParams: null);
     }
 
     /**
@@ -1560,8 +1629,12 @@ class API_Profile extends API_Base
         // The value order for array_merge doesn't matter because the two arrays
         // have mutually exclusive values.
 
-        $profileParams = $relativeIn->makeParamArray(allFields: true);
-        $addParams     = array_merge($profileParams, $specificParams);
+        $profileParams = $relativeIn->makeParamArray(
+            allFields: true,
+            source: API_ProfileSource::Add_API,
+        );
+
+        $addParams = array_merge($profileParams, $specificParams);
 
         // -------------------------------
         $relativeArray = $API_Wrap->callAPI_POST($addURL, $addParams);
@@ -1571,7 +1644,8 @@ class API_Profile extends API_Base
 
         if (array_key_exists('id', $relativeArray))
         {
-            $relativeOut = API_Profile::newFromArray($relativeArray, brief: $relativeIn->isBrief());
+            $relativeIn->updateFromArray($relativeArray, updateAll: true);
+            $relativeOut = $relativeIn;
         }
 
         return $relativeOut;
@@ -1944,17 +2018,22 @@ class API_Profile extends API_Base
 
     /**
      * Get ancestors of current profile. TODO implement this function.
-     * This API call only works on YOUR oen ancestors!
-     * @return bool  Success.
+     * This API call only works on YOUR own ancestors! That is why it is static.
+     * @param  int $generations Defaults to 5, because that's the Geni default.
+     *                          Expects a value greater than 0.
+     * @return array <string, mixed>
      */
-    public function getAncestors(int $generations): bool
+    public static function getAncestors(int $generations = 5): array
     {
         $API_Wrap = API_Wrapper::getInstance();
 
-        $getAncestors_URL   = '/' . $this->getID() . "/ancestors";
-        $getAncestors_Param = [
-            'generations' => (string) $generations
-        ];
+        $getAncestors_URL = '/profile/ancestors';
+
+        $getAncestors_Param = [];
+        if ($generations > 0)
+        {
+            $getAncestors_Param ['generations'] = (string) $generations;
+        }
 
         // -------------------------------
         $getResults = $API_Wrap->callAPI_POST($getAncestors_URL, $getAncestors_Param);
@@ -1965,18 +2044,16 @@ class API_Profile extends API_Base
             // TODO Somehow I missed implementing this. Most complex
             // reply structure. Will get to it later. Will be required when
             // I want to actually crawl the tree...
-            // Use this link for test data. It's complicated enough. :-p
-            // profile-g5098603059080070794/immediate-family
         }
 
-        return false;   //XXX
+        return $getResults;   //XXX
     }
 
     /**
      * Get immediate family of current profile. TODO implement this function.
-     * @return bool  Success.
+     * @return array <string, mixed>
      */
-    public function getImmediateFamily(): bool
+    public function getImmediateFamily(): array
     {
         $API_Wrap = API_Wrapper::getInstance();
 
@@ -1995,16 +2072,16 @@ class API_Profile extends API_Base
             // profile-g5098603059080070794/immediate-family
         }
 
-        return false;   //XXX
+        return $getResults;   //XXX
     }
 
     /**
      * Merge this profile with another (or create merge-request if not enough
      * permission to merge). Work is done by {@link API_Profile::merge2}.
      * @param  string $mergeID  ID of other profile.
-     * @return bool  Success.
+     * @return API_MergeResult  Merge status.
      */
-    public function merge(string $mergeID): bool
+    public function merge(string $mergeID): API_MergeResult
     {
         return API_Profile::merge2($this->getID(), $mergeID);
     }
@@ -2046,7 +2123,10 @@ class API_Profile extends API_Base
         $API_Wrap = API_Wrapper::getInstance();
 
         $updateURL   = '/' . $this->getID() . "/update";
-        $updateParam = $this->makeParamArray(allFields: false);
+        $updateParam = $this->makeParamArray(
+            allFields: false,
+            source: API_ProfileSource::Update_API,
+        );
 
         // -------------------------------
         $updateResults = $API_Wrap->callAPI_POST($updateURL, $updateParam);
@@ -2338,12 +2418,11 @@ class API_Profile extends API_Base
     /**
      * Merge two profiles with each other (or create merge-request if not enough
      * permission to merge).
-     * @param  string $merge1  ID of first  profile.
-     * @param  string $merge2  ID of second profile.
-     * @return bool  Success.
-     * TODO Test what results are when merge-request created.
+     * @param  string  $merge1  ID of first  profile.
+     * @param  string  $merge2  ID of second profile.
+     * @return API_MergeResult
      */
-    public static function merge2(string $merge1, string $merge2): bool
+    public static function merge2(string $merge1, string $merge2): API_MergeResult
     {
         $API_Wrap = API_Wrapper::getInstance();
 
@@ -2356,12 +2435,16 @@ class API_Profile extends API_Base
         $mergeResults = $API_Wrap->callAPI_POST($merge_URL, null);
         //--------------------------------------------------
 
-        $expectedResult = "$merge2 merged into $merge1";
+        $mergeMessage = $mergeResults['result'];
 
-        $mergeOK = false;
-        if ($mergeResults != null && strcmp($mergeResults['result'], $expectedResult) == 0)
+        $mergeOK = API_MergeResult::Failed;
+        if (str_contains($mergeMessage, 'merged into'))
         {
-            $mergeOK = true;
+            $mergeOK = API_MergeResult::Success;
+        }
+        elseif (str_contains($mergeMessage, 'requested for a merge'))
+        {
+            $mergeOK = API_MergeResult::Request;
         }
 
         return $mergeOK;
@@ -2473,9 +2556,9 @@ class API_Profile extends API_Base
         $profileGetArray = $API_Wrap->callAPI($Get_URL);
         //--------------------------------------------------
 
-        if ($profileGetArray != null && array_key_exists('id', $profileGetArray))
+        if (isset($profileGetArray ['id']))
         {
-            $profile->updateFromArray($profileGetArray);
+            $profile->updateFromArray($profileGetArray, updateAll: true);
         }
         else
         {
@@ -2546,14 +2629,7 @@ class API_Profile extends API_Base
         $profileSelfArray = $API_Wrap->callAPI($get_URL);
         //--------------------------------------------------
 
-        if (isset($profileSelfArray['id']))
-        {
-            $profile->updateFromArray($profileSelfArray);
-        }
-        else
-        {
-            // TODO Fail something.
-        }
+        $profile->updateFromArray($profileSelfArray);
 
         return $profile;
     }
@@ -2636,7 +2712,7 @@ class API_Profile extends API_Base
 
     public function getGender(bool $force = false): API_Gender
     {
-        return $this->getFieldObj('gender', $force);
+        return $this->getFieldObj('gender', API_Gender::class, $force);
     }
 
     public function getGUID(bool $force = false): string
@@ -2803,22 +2879,32 @@ class API_Profile extends API_Base
      * Get array of profile's phone number(s).
      * @param  bool   $force  Force an API call, to refresh the value.
      * @return array <API_PhoneNumber> If none, returns empty array.
-     * TODO Check if array needs processing.
      */
     public function getPhoneNumbers(bool $force = false): array
     {
-        return $this->getFieldObj('phone_numbers', API_PhoneNumber::class, $force, isArray: true);
+        $numbers      = $this->getFieldObj('phone_numbers', API_PhoneNumber::class, $force, isArray: true);
+        $phoneNumbers = array_values($numbers);
+
+        return $phoneNumbers;
     }
 
     /**
      * Return array of profile-IDs of pending arrays for this profile.
      * @param  bool   $force  Force an API call, to refresh the value.
      * @return array <string> If none, returns empty array.
-     * TODO Check if array needs processing.
      */
     public function getRequestedMerges(bool $force = false): array
     {
-        return $this->getFieldStringArray('requested_merges', $force);
+        $requests       = $this->getFieldStringArray('requested_merges', $force);
+        $parsedRequests = [];
+
+        // Isolate profile-ID from full URL.
+        foreach ($requests as $requestURL)
+        {
+            $parsedRequests [] = basename($requestURL);
+        }
+
+        return $parsedRequests;
     }
 
     /**
@@ -3101,31 +3187,32 @@ class API_Profile extends API_Base
         $this->isBrief = $isBrief;
     }
 
-    // These setter function only change the OBJECT. The server gets changed when update is called.
-    // (that is why it does NOT matter that the "setIsAlive(FALSE)" comes after the setField calls).
+    // These setter function only change the OBJECT. The server gets changed when
+    // update is called (that is why it does NOT matter that the "setIsAlive(FALSE)"
+    // comes after the setField calls).
 
-    public function setAboutMe(?string $about_me): void
+    public function setAboutMe(string $about_me): void
     {
         $this->setFieldString('about_me', $about_me);
     }
 
     /**
-     * TODO There is a bug with this function that happens pretty rarely. I could not find it.
-     * Not clear whether it's in the SDK or the Server. So if the set fails, call it a
-     * second time. Keep in mind to call after each call. As the function does NOT have
-     * a return value, the only way to know if it failed is to.... call the getter and
-     * compare. Yeah not good.
-     * try and find and fix the bug.
+     * TODO There is a bug with this function that happens pretty rarely. I could not
+     * find it. It's not clear whether the bug is in the SDK or the Server. So if the
+     * set fails, call it a second time. Keep in mind to call after each call. As the
+     * function does NOT have a return value, the only way to know if it failed is
+     * to.... call the getter and compare. Yeah not good.
+     * Try and find and fix the bug.
      * @see API_Profile::getCauseOfDeath
      * @see API_Profile::update
      */
-    public function setCauseOfDeath(?string $cause_of_death): void
+    public function setCauseOfDeath(string $cause_of_death): void
     {
         $this->setFieldString('cause_of_death', $cause_of_death);
         $this->setIsAlive(false);
     }
 
-    public function setEmail(?string $email): void
+    public function setEmail(string $email): void
     {
         $this->setFieldString('email', $email);
     }
@@ -3142,15 +3229,20 @@ class API_Profile extends API_Base
 
     /**
      * Curator ONLY?
-     * TODO verify that flag can be set.
+     * It appears that flag can NOT be set. But the test works????
+     * @see \ShmuelAKam\Greenjeans\Tests\Api\API_ProfileTest::testSetLocked
      */
     public function setLocked(bool    $locked): void
     {
         $this->setFieldBool('locked', $locked);
     }
-    //     public function  setMergeNote    (?string $merge_note)     : void { $this->setFieldString ('merge_note',      $merge_note);     }
 
-    public function setOccupation(?string $occupation): void
+    //     public function setMergeNote(string $merge_note): void
+    //     {
+    //         $this->setFieldString ('merge_note', $merge_note);
+    //     }
+
+    public function setOccupation(string $occupation): void
     {
         $this->setFieldString('occupation', $occupation);
     }

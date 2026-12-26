@@ -1481,8 +1481,9 @@ class API_Profile extends API_Base
      * Add Profile as a CHILD of the current profile.
      *
      * @param  API_Profile  $child   profile information.
-     * @param  string       $relationship_modifier  Set to 'adopt' or 'foster' when
-     *                      adding children or siblings to a profile
+     * @param  string       $relationshipModifier  Set to 'adopt' or 'foster' when
+     *                      adding such children or siblings to a profile. Irrelevant
+     *                      when adding a partner.
      * @return API_Profile  Updated profile (ID values, and others are added).
      *
      * The addChild function can update the following fields. Use the set
@@ -1521,28 +1522,25 @@ class API_Profile extends API_Base
      * 'locked'       bool        TRUE if the profile has been locked down by a curator
      * 'occupation'   string      Profile's occupation
      */
-    public function addChild(API_Profile $child, string $relationship_modifier = ''): ?API_Profile
+    public function addChild(API_Profile $child, string $relationshipModifier = ''): ?API_Profile
     {
-        $modifierParam = [ 'relationship_modifier' => $relationship_modifier ];
-
-        return $this->addRelative($child, '/add-child', $modifierParam);
+        return $this->addRelative($child, '/add-child', $relationshipModifier, []);
     }
 
     /**
      * Add Profile as a PARENT of the current profile.
      *
      * @param  API_Profile  $parent  profile information.
-     * @param  string       $relationship_modifier  Set to 'adopt' or 'foster' when
-     *                               adding children or siblings to a profile
+     * @param  string       $relationshipModifier  Set to 'adopt' or 'foster' when
+     *                      adding a parent to such relations. Irrelevant
+     *                      when adding a partner.
      * @return API_Profile  Updated profile (ID values, and others are added).
      *
      * @see API_Profile::addChild for list of fields that can be set.
      */
-    public function addParent(API_Profile $parent, string $relationship_modifier = ''): ?API_Profile
+    public function addParent(API_Profile $parent, string $relationshipModifier = ''): ?API_Profile
     {
-        $modifierParam = [ 'relationship_modifier' => $relationship_modifier ];
-
-        return $this->addRelative($parent, '/add-parent', $modifierParam);
+        return $this->addRelative($parent, '/add-parent', $relationshipModifier, []);
     }
 
     /**
@@ -1560,36 +1558,36 @@ class API_Profile extends API_Base
         ?API_Event  $marriageEvent = null,
         ?API_Event  $divorceEvent = null,
     ): ?API_Profile {
-        $partnerParams = [];
+
+        $partnerEvents = [];
 
         if ($marriageEvent != null)
         {
-            $partnerParams ['marriage'] = $marriageEvent->makeParamArray();
+            $partnerEvents ['marriage'] = $marriageEvent->makeParamArray();
         }
 
         if ($divorceEvent != null)
         {
-            $partnerParams ['divorce'] = $divorceEvent->makeParamArray();
+            $partnerEvents ['divorce'] = $divorceEvent->makeParamArray();
         }
 
-        return $this->addRelative($partnerIn, '/add-partner', $partnerParams);
+        return $this->addRelative($partnerIn, '/add-partner', '', $partnerEvents);
     }
 
     /**
      * Add Profile as a SIBLING of the current profile.
      *
      * @param  API_Profile  $sibling  profile information.
-     * @param  string       $relationship_modifier  Set to 'adopt' or 'foster' when
-     *                      adding children or siblings to a profile
+     * @param  string       $relationshipModifier  Set to 'adopt' or 'foster' when
+     *                      adding such children or siblings to a profile. Irrelevant
+     *                      when adding a partner.
      * @return API_Profile  Updated profile (ID values, and others are added).
      *
      * @see API_Profile::addChild for list of fields that can be set.
      */
-    public function addSibling(API_Profile $sibling, string $relationship_modifier = ''): ?API_Profile
+    public function addSibling(API_Profile $sibling, string $relationshipModifier = ''): ?API_Profile
     {
-        $modifierParam = [ 'relationship_modifier' => $relationship_modifier ];
-
-        return $this->addRelative($sibling, '/add-sibling', $modifierParam);
+        return $this->addRelative($sibling, '/add-sibling', $relationshipModifier, []);
     }
 
     /**
@@ -1597,15 +1595,19 @@ class API_Profile extends API_Base
      * @param  API_Profile  $relativeIn  Profile to add.
      * @param  string       $addType     part of API URL signifying what relation profile
      *                                   has to base profile.
-     * @param  array <string, string> $specificParams  Values for specific add. Typically the
-     *                                       relationship_modifier.
+     * @param  string       $relationshipModifier  Set to 'adopt' or 'foster' when
+     *                      adding such children or siblings to a profile. Irrelevant
+     *                      when adding a partner.
+     * @param  array <string, string> $partnerEvents  Optional events for when
+     *                                   adding a partner. Irrelevant for other adds.
      * @return API_Profile  Updated profile (ID values, and others are added). NULL
      *                      When add failed.
      */
     private function addRelative(
         API_Profile $relativeIn,
         string      $addType,
-        ?array      $specificParams,
+        string      $relationshipModifier,
+        array       $partnerEvents,
     ): ?API_Profile {
         $API_Wrap = API_Wrapper::getInstance();
 
@@ -1620,11 +1622,6 @@ class API_Profile extends API_Base
             $addURL = '/profile/add';
         }
 
-        if ($specificParams == null)
-        {
-            $specificParams = [];
-        }
-
         // Combine fields from profile with parameters for the specific add call.
         // The value order for array_merge doesn't matter because the two arrays
         // have mutually exclusive values.
@@ -1634,7 +1631,18 @@ class API_Profile extends API_Base
             source: API_ProfileSource::Add_API,
         );
 
-        $addParams = array_merge($profileParams, $specificParams);
+        if (self::validateModifier ($relationshipModifier))
+        {
+            if ($relationshipModifier != '')
+            {
+                $profileParams ['relationship_modifier'] = $relationshipModifier;
+            }
+        }
+
+        if (!empty($partnerEvents))
+        {
+            $addParams = array_merge($profileParams, $partnerEvents);
+        }
 
         // -------------------------------
         $relativeArray = $API_Wrap->callAPI_POST($addURL, $addParams);
@@ -1649,6 +1657,28 @@ class API_Profile extends API_Base
         }
 
         return $relativeOut;
+    }
+
+    /**
+     * Validate that relaitionship modifier is valid.
+     * This function is used by the {@link API_Profile::addRelative()} function,
+     * and by the similar function, {@link API_Union::add()}
+     * @param string $relationshipModifier
+     * @return true
+     * @throws \InvalidArgumentException when modifier is invalid.
+     */
+    public static function validateModifier(string $relationshipModifier): bool
+    {
+        static $validModifiers = [ '', 'foster', 'adopt' ];
+
+        if (in_array($relationshipModifier, $validModifiers))
+        {
+            return true;
+        }
+        else
+        {
+            throw new \InvalidArgumentException ("Bad modifier value ('$relationshipModifier')");
+        }
     }
 
     //=====================================================

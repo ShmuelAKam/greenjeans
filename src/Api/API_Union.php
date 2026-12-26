@@ -135,10 +135,10 @@ class API_Union extends API_Base
      * Call API to add child or partner. Returns ID of added profile.
      * @param API_Profile $person
      * @param bool        $isChild
-     * @param string      $modifier
+     * @param string      $relationshipModifier
      * @return string     ID of added profile. NULL if add failed.
      */
-    private function add(API_Profile &$person, bool $isChild, string $modifier = ''): ?string
+    private function add(API_Profile &$person, bool $isChild, string $relationshipModifier = ''): ?string
     {
         $API_Wrap = API_Wrapper::getInstance();
 
@@ -147,9 +147,12 @@ class API_Union extends API_Base
             source: API_ProfileSource::Add_API,
         );
 
-        if ($modifier != '')
+        if (API_Profile::validateModifier ($relationshipModifier))
         {
-            $addParamArray ['relationship_modifier'] = $modifier;
+            if ($relationshipModifier != '')
+            {
+                $addParamArray ['relationship_modifier'] = $relationshipModifier;
+            }
         }
 
         if ($isChild)
@@ -216,34 +219,28 @@ class API_Union extends API_Base
 
     /**
      * Adds child to union.
-     * @return string ID of the added child. NULL if add failed.
+     * @param  API_Profile  $child
+     * @param  string       $relationshipModifier 'type' of child (biological, foster, adopted).
+     * @return string|NULL  ID of the added child. NULL if add failed.
+     * @throws \InvalidArgumentException when $relationshipModifier value is wrong.
      */
-    public function addChild(API_Profile &$child, string $modifier = ''): ?string
+    public function addChild(API_Profile &$child, string $relationshipModifier = ''): ?string
     {
-        $validModifiers = [ '', 'foster', 'adopt' ];
-
         $childID = null;
 
-        if (in_array($modifier, $validModifiers))
+        // -------------------------------
+        $childID = $this->add($child, isChild: true, modifier: $relationshipModifier);
+        // -------------------------------
+
+        $this->children [] = $childID;
+
+        if ($relationshipModifier === 'adopt')
         {
-            // -------------------------------
-            $childID = $this->add($child, isChild: true, modifier: $modifier);
-            // -------------------------------
-
-            $this->children [] = $childID;
-
-            if ($modifier === 'adopt')
-            {
-                $this->adopted_children [] = $childID;
-            }
-            elseif ($modifier === 'foster')
-            {
-                $this->foster_children  [] = $childID;
-            }
+            $this->adopted_children [] = $childID;
         }
-        else
+        elseif ($relationshipModifier === 'foster')
         {
-            // TODO Throw something.
+            $this->foster_children  [] = $childID;
         }
 
         return $childID;

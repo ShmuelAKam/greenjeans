@@ -32,5 +32,11 @@ class FactoryProjects extends FactoryBase
 
     //======================================================
 
-    public function __construct() {}
+    public function __construct()
+    {
+        // No Shredder needed.
+        // There are NO API calls to create or delete projects.
+
+        parent::__construct(ShredderDummy::class);
+    }
 }

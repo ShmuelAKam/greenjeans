@@ -177,6 +177,31 @@ abstract class API_ListBase implements ArrayAccess, Countable, IteratorAggregate
     }
 
     //------------------------------------------------------
+
+    /**
+     * @param API_ListBase <TValueType> $list1
+     * @param API_ListBase <TValueType> $list2
+     * @return bool
+     */
+    public static function __equals(API_ListBase $list1, API_ListBase $list2): bool
+    {
+        $same = false;
+
+        if ($list1->totalCount == $list2->totalCount
+            && $list1->listArray === $list2->listArray)
+        {
+            if ($list1->listName == $list2->listName
+                && $list1->IDsOnly == $list2->IDsOnly
+                && $list1->className == $list2->className)
+            {
+                $same = true;
+            }
+        }
+
+        return $same;
+    }
+
+    //------------------------------------------------------
     // Getters and Setters.
 
     /**
@@ -685,13 +710,14 @@ abstract class API_ListBase implements ArrayAccess, Countable, IteratorAggregate
     }
 
     /**
-     * Resets the internal list array. I'm not sure why I created this.
-     * It probably SHOULD also reset the various list pointers.
-     * TODO do something with this.
+     * Resets the internal list array.
      * @return mixed the first list element (like builtin array reset ()).
      */
     public function reset(): mixed
     {
+        $this->pageCount = 0;
+        $this->pageNum   = 0;
+
         return reset($this->listArray);
     }
 }

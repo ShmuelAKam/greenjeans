@@ -7,6 +7,7 @@ use ShmuelAKam\Greenjeans\Api\Data\API_Comment;
 use ShmuelAKam\Greenjeans\Api\Data\API_Date;
 use ShmuelAKam\Greenjeans\Api\Data\API_Location;
 use ShmuelAKam\Greenjeans\Tests\Api\Help\FactoryBase;
+use ShmuelAKam\Greenjeans\Tests\Api\Help\FactoryComments;
 use ShmuelAKam\Greenjeans\Tests\Api\Help\FactoryDates;
 use ShmuelAKam\Greenjeans\Tests\Api\Help\FactoryDocuments;
 use ShmuelAKam\Greenjeans\Tests\Api\Help\FactoryLocations;
@@ -225,10 +226,12 @@ class FactoryMapperDocuments extends FactoryDocuments
         int     $numComments = 0,
         bool    $full = true,
     ): array {
-        /** @var FactoryDates $dateFactory */
+        /** @var FactoryDates     $dateFactory     */
         $dateFactory = FactoryBase::getFactory(API_Date::class);
         /** @var FactoryLocations $locationFactory */
         $locationFactory = FactoryBase::getFactory(API_Location::class);
+        /** @var FactoryComments  $commentFactory  */
+        $commentFactory = FactoryBase::getFactory(API_Comment::class);
 
         static $HALF_HOUR = 60 * 30; // In seconds.
 
@@ -271,7 +274,7 @@ class FactoryMapperDocuments extends FactoryDocuments
             $docParam ['labels']   = $this->makeLabelList($numLabels);
             $docParam ['projects'] = $this->makeProjectList($numProjects);
             $docParam ['tags']     = $this->makeTagList($numTags);
-            $docParam ['comments'] = $this->makeCommentList($numComments);
+            $docParam ['comments'] = $commentFactory->makeRandomArray($numComments);
 
             //-------------------------------
             // Sub-Objects.
@@ -348,33 +351,6 @@ class FactoryMapperDocuments extends FactoryDocuments
         }
 
         return $docLabels;
-    }
-
-    /**
-     * Generate array of comment objects.
-     * @param int $size
-     * @return array <API_Comment>
-     */
-    protected function makeCommentList(int $size): array
-    {
-        $currentComments = self::TEST_DOC_COMMENTS;
-
-        $docComments = [];
-
-        for ($i = 0; $i < $size; $i++)
-        {
-            // Select random Comment, and remove it to avoid duplicates.
-
-            $randomKey                   = array_rand($currentComments);
-            $commentParam                = $currentComments [$randomKey];
-            $commentParam ['created_at'] = (string) time();
-
-            unset($currentComments [$randomKey]);
-
-            $docComments [] = API_Comment::newFromArray($commentParam);
-        }
-
-        return $docComments;
     }
 
     protected function makeURL(string $fileId): string

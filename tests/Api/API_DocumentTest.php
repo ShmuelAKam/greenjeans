@@ -9,6 +9,7 @@ use ShmuelAKam\Greenjeans\Api\API_Project;
 use ShmuelAKam\Greenjeans\Api\Data\API_Comment;
 use ShmuelAKam\Greenjeans\Api\Data\API_Date;
 use ShmuelAKam\Greenjeans\Tests\Api\Help\FactoryBase;
+use ShmuelAKam\Greenjeans\Tests\Api\Help\FactoryComments;
 use ShmuelAKam\Greenjeans\Tests\Api\Help\FactoryDates;
 use ShmuelAKam\Greenjeans\Tests\Api\Help\FactoryDocuments;
 use ShmuelAKam\Greenjeans\Tests\Api\Help\FactoryProfiles;
@@ -139,34 +140,6 @@ class API_DocumentTest extends API_BaseTest
     }
 
     /**
-     * Provider single comments.
-     *
-     * @return array <array <string, string>>
-     */
-    public static function provideComment(): array
-    {
-        return FactoryDocuments::TEST_DOC_COMMENTS;
-    }
-
-    /**
-     * Provider for MULTIPLE comments.
-     *
-     * @return array <array <int|array <array <string, string>>>>
-     */
-    public static function provideComments(): array
-    {
-        $comments = [
-            [ 1, FactoryDocuments::TEST_DOC_COMMENTS ],
-            [ 2, FactoryDocuments::TEST_DOC_COMMENTS ],
-            [ 3, FactoryDocuments::TEST_DOC_COMMENTS ],
-            [ 5, FactoryDocuments::TEST_DOC_COMMENTS ],
-            [ 5, FactoryDocuments::TEST_DOC_COMMENTS ],
-        ];
-
-        return $comments;
-    }
-
-    /**
      * @return array <array <int>>
      */
     public static function provideTagCount(): array
@@ -280,33 +253,28 @@ class API_DocumentTest extends API_BaseTest
     }
 
     /**
-     * @param array <array <string, string>> $expectedComments
-     * @param array <string, \ShmuelAKam\Greenjeans\Api\Data\API_Comment> $actualComments
-     * @param int   $expectedCount
+     * @param array <API_Comment> $expectedComments
+     * @param array <API_Comment> $actualComments
      */
-    private function assertComments(array $expectedComments, array $actualComments, int $expectedCount): void
+    private function assertComments(array $expectedComments, array $actualComments): void
     {
-        $this->assertCount($expectedCount, $actualComments);
+        $this->assertCount(count($expectedComments), $actualComments);
 
         // The two Arrays of set values and returned results are NOT in the
         // same order. So for each set value we need to scan the results,
         // looking for the matching comment. When found compare, if the same,
         // remove it from results.
 
+        /** @var array<API_Comment> $expectedComments */
         foreach ($expectedComments as $expected)
         {
-            $expectedTitle   = $expected['title'];
-            $expectedComment = $expected['comment'];
-
             foreach ($actualComments as $resultKey => $result)
             {
-                $actualComment = $result->getComment();
-
-                if ($expectedComment == $actualComment)
+                if ($expected->getComment() == $result->getComment())
                 {
                     // No need to assert the Comment itself, because this IF just did that!
 
-                    self::assertEquals($expectedTitle, $result->getTitle());
+                    self::assertEquals($expected->getTitle(), $result->getTitle());
 
                     unset($actualComments [$resultKey]);
                     break;
@@ -541,17 +509,20 @@ class API_DocumentTest extends API_BaseTest
     /**
      * Tests API_Document->comment()
      *
-     * @dataProvider provideComment
+     * @dataProvider provideRunCount
      */
-    public function testComment(string $title, string $comment): void
+    public function testComment(int $ignore): void
     {
         /** @var FactoryDocuments $documentFactory */
         $documentFactory = FactoryBase::getFactory(API_Document::class);
+        /** @var FactoryComments  $commentFactory  */
+        $commentFactory = FactoryBase::getFactory(API_Comment::class);
 
-        $doc = $documentFactory->makeRandomDocument();
+        $doc     = $documentFactory->makeRandomDocument();
+        $comment = $commentFactory->makeRandomComment();
 
         // --------------------------------------------------
-        $success = $doc->comment($comment, $title);
+        $success = $doc->comment($comment->getComment(), $comment->getTitle());
         // --------------------------------------------------
 
         $this->assertTrue($success, 'doc->comment returned FAIL.');
@@ -566,41 +537,36 @@ class API_DocumentTest extends API_BaseTest
         $commentsArray = $commentsList->getList();
 
         $this->assertCount(1, $commentsArray, 'Wrong number of comments');
-        $this->assertEquals($title, $commentsArray[0]->getTitle(), 'Title does not match');
-        $this->assertEquals($comment, $commentsArray[0]->getComment(), 'Comment does not match');
+        $this->assertEquals($comment->getTitle(), $commentsArray[0]->getTitle(), 'Title does not match');
+        $this->assertEquals($comment->getComment(), $commentsArray[0]->getComment(), 'Comment does not match');
     }
 
     /**
      * Tests API_Document->comment()
      * This test is identical to the test for testGetComments
      *
-     * @dataProvider provideComments
+     * @dataProvider provideSetSize
      * @param int $count
-     * @param array <array <string, string>> $comments
      */
-    public function testComment_Multiple(int $count, array $comments): void
+    public function testComment_Multiple(int $count): void
     {
         /** @var FactoryDocuments $documentFactory */
         $documentFactory = FactoryBase::getFactory(API_Document::class);
+        /** @var FactoryComments  $commentFactory */
+        $commentFactory = FactoryBase::getFactory(API_Comment::class);
 
         $doc   = $documentFactory->makeRandomDocument();
         $docID = $doc->getID();
 
-        $setComments = [];
+        $commentsObjects = $commentFactory->makeRandomArray($count);
 
-        for ($i = 0; $i < $count; $i++)
+        foreach ($commentsObjects as $commentObj)
         {
-            $commentKey = array_rand($comments, 1);
-            $comment    = $comments  [$commentKey];
-
             // --------------------------------------------------
-            $commentSuccess = $doc->comment($comment['comment'], $comment['title']);
+            $commentSuccess = $doc->comment($commentObj->getComment(), $commentObj->getTitle());
             // --------------------------------------------------
 
             $this->assertTrue($commentSuccess);
-
-            $setComments [] = $comment;
-            unset($comments [$commentKey]);
         }
 
         // --------------------------------------------------
@@ -610,7 +576,7 @@ class API_DocumentTest extends API_BaseTest
         $resultList     = $checkerDoc->getComments();
         $resultComments = $resultList->getList();
 
-        $this->assertComments($setComments, $resultComments, $count);
+        $this->assertComments($commentsObjects, $resultComments);
     }
 
     /**
@@ -973,44 +939,38 @@ class API_DocumentTest extends API_BaseTest
      * Tests API_Document->getComments()
      * This test is identical to the test for testComment_Multiple
      *
-     * @dataProvider provideComments
+     * @dataProvider provideSetSize
      * @param int $count
-     * @param array <array <string, string>> $comments
      */
-    public function testGetComments(int $count, array $comments): void
+    public function testGetComments(int $count): void
     {
         /** @var FactoryDocuments $documentFactory */
         $documentFactory = FactoryBase::getFactory(API_Document::class);
+        /** @var FactoryComments  $commentFactory */
+        $commentFactory = FactoryBase::getFactory(API_Comment::class);
 
         $doc   = $documentFactory->makeRandomDocument();
         $docID = $doc->getID();
 
-        $setComments = [];
+        $commentsObjects = $commentFactory->makeRandomArray($count);
 
-        for ($i = 0; $i < $count; $i++)
+        foreach ($commentsObjects as $commentObj)
         {
-            $commentKey = array_rand($comments, 1);
-            $comment    = $comments  [$commentKey];
+            // --------------------------------------------------
+            $commentSuccess = $doc->comment($commentObj->getComment(), $commentObj->getTitle());
+            // --------------------------------------------------
 
-            $success = $doc->comment($comment['comment'], $comment['title']);
-
-            $this->assertTrue($success, 'Failed to add comment.');
-
-            $setComments [] = $comment;
-            unset($comments [$commentKey]);
+            $this->assertTrue($commentSuccess);
         }
+
+        // --------------------------------------------------
 
         $checkerDoc = API_Document::get($docID);
 
-        $this->assertNotNull($checkerDoc);
-
-        // --------------------------------------------------
-        $resultList = $checkerDoc->getComments();
-        // --------------------------------------------------
-
+        $resultList     = $checkerDoc->getComments();
         $resultComments = $resultList->getList();
 
-        $this->assertComments($setComments, $resultComments, $count);
+        $this->assertComments($commentsObjects, $resultComments);
     }
 
     /**

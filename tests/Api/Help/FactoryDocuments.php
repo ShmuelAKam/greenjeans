@@ -229,17 +229,6 @@ class FactoryDocuments extends FactoryBase
             . "To where it bent in the undergrowth;" ],
     ];
 
-    /** @var array <array <string, string>> Used by API_ProfileTest & API_DocumentTest */
-    public const TEST_DOC_COMMENTS = [
-        [ 'title' => 'Boring!',       'comment' => 'How absolutely boring' ],
-        [ 'title' => 'Why?',          'comment' => 'Who wrote this crap.'  ],
-        [ 'title' => 'Seriously',     'comment' => 'Whoa. Seriously?'      ],
-        [ 'title' => 'Not really',    'comment' => 'Fascinating'           ],
-        [ 'title' => 'Not news',      'comment' => 'NYT Best-seller list.' ],
-        [ 'title' => 'What a bother', 'comment' => "No, just No. Don't bother." ],
-        [ 'title' => 'Mind boggling', 'comment' => 'Behold this most profound document. It shall boggle your mind.' ]
-    ];
-
     // Array of existing files to MAKE documents from, and some of their EXPECTED values.
 
     // Only the title, file & file_name parameters are used to CREATE the document.

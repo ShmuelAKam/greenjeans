@@ -6,7 +6,7 @@ use ShmuelAKam\Greenjeans\Api\API_Video;
 use ShmuelAKam\Greenjeans\Api\Data\API_Comment;
 use ShmuelAKam\Greenjeans\Api\Data\API_Location;
 use ShmuelAKam\Greenjeans\Tests\Api\Help\FactoryBase;
-use ShmuelAKam\Greenjeans\Tests\Api\Help\FactoryDocuments;
+use ShmuelAKam\Greenjeans\Tests\Api\Help\FactoryComments;
 use ShmuelAKam\Greenjeans\Tests\Api\Help\FactoryLocations;
 use ShmuelAKam\Greenjeans\Tests\Api\Help\FactoryVideos;
 
@@ -99,6 +99,8 @@ class FactoryMapperVideos extends FactoryVideos
     ): array {
         /** @var FactoryLocations $locationFactory */
         $locationFactory = FactoryBase::getFactory(API_Location::class);
+        /** @var FactoryComments  $commentFactory  */
+        $commentFactory = FactoryBase::getFactory(API_Comment::class);
 
         static $HALF_HOUR = 1800;
 
@@ -129,7 +131,7 @@ class FactoryMapperVideos extends FactoryVideos
         if ($full)
         {
             $videoParam ['tags']     = $this->makeTagList($numTags);
-            $videoParam ['comments'] = $this->makeCommentList($numComments);
+            $videoParam ['comments'] = $commentFactory->makeRandomArray($numComments);
 
             $videoParam ['date'] = $date;
 
@@ -152,29 +154,6 @@ class FactoryMapperVideos extends FactoryVideos
     protected function makeTagList(int $size): array
     {
         return FactoryBase::makeIDList('profile', $size);
-    }
-
-    /**
-     * @param int $size
-     * @return array <API_Comment>
-     */
-    protected function makeCommentList(int $size): array
-    {
-        $currentComments = FactoryDocuments::TEST_DOC_COMMENTS;
-        $videoComments   = [];
-
-        for ($i = 0; $i < $size; $i++)
-        {
-            $randomKey                   = array_rand($currentComments);
-            $commentParam                = $currentComments[$randomKey];
-            $commentParam ['created_at'] = (string) time();
-
-            unset($currentComments[$randomKey]);
-
-            $videoComments[] = API_Comment::newFromArray($commentParam);
-        }
-
-        return $videoComments;
     }
 
     protected function makeURL(string $fileId): string

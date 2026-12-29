@@ -19,6 +19,7 @@ abstract class FactoryBase
      */
     private const FACTORY_LOOKUP = [
         'API_Date'        => 'FactoryDates',
+        'API_Comment'     => 'FactoryComments',
         'API_Document'    => 'FactoryDocuments',
         'API_Event'       => 'FactoryEvents',
         'API_Location'    => 'FactoryLocations',
@@ -76,6 +77,13 @@ abstract class FactoryBase
             self::$factories [$className] = new $factoryFQCN();
         }
 
+        if ($className == 'API_Comment')
+        {
+            // Comment factory needs to be reset every time it is gotten.
+
+            self::$factories [$className]->resetFactory();
+        }
+
         return self::$factories [$className];
     }
 
@@ -114,26 +122,34 @@ abstract class FactoryBase
     }
 
     /**
-     * @param array <\ShmuelAKam\Greenjeans\Api\API_Profile|\ShmuelAKam\Greenjeans\Api\API_Document> $objects
+     * @param array <mixed> $objects
      * @param bool  $getID
      * @return array <string>
      */
     public function makeArrayIDs(array $objects, bool $getID = true): array
     {
+        $firstObject = $objects [array_key_first($objects)];
+
         $IDs = [];
 
         if ($getID)
         {
-            foreach ($objects as $prof)
+            if (method_exists($firstObject, 'getID'))
             {
-                $IDs[] = $prof->getID();
+                foreach ($objects as $prof)
+                {
+                    $IDs[] = $prof->getID();
+                }
             }
         }
         else
         {
-            foreach ($objects as $prof)
+            if (method_exists($firstObject, 'getGUID'))
             {
-                $IDs[] = $prof->getGUID();
+                foreach ($objects as $prof)
+                {
+                    $IDs[] = $prof->getGUID();
+                }
             }
         }
 

@@ -4,8 +4,10 @@ namespace ShmuelAKam\Greenjeans\Tests\Api;
 
 use ShmuelAKam\Greenjeans\Api\API_Photo;
 use ShmuelAKam\Greenjeans\Api\API_Profile;
+use ShmuelAKam\Greenjeans\Api\Data\API_Comment;
 use ShmuelAKam\Greenjeans\Api\Data\API_Date;
 use ShmuelAKam\Greenjeans\Tests\Api\Help\FactoryBase;
+use ShmuelAKam\Greenjeans\Tests\Api\Help\FactoryComments;
 use ShmuelAKam\Greenjeans\Tests\Api\Help\FactoryDates;
 use ShmuelAKam\Greenjeans\Tests\Api\Help\FactoryPhotos;
 use ShmuelAKam\Greenjeans\Tests\Api\Help\FactoryProfiles;
@@ -78,33 +80,6 @@ class API_PhotoTest extends API_BaseTest
     public static function provideUploadedPhoto(): array
     {
         return FactoryPhotos::PHOTOS_UPLOADED_FROM_URL;
-    }
-
-    /**
-     * Provider single comments.
-     *
-     * @return array <array <string>>
-     */
-    public static function provideComment(): array
-    {
-        return FactoryPhotos::TEST_PHOTO_COMMENTS;
-    }
-
-    /**
-     * Provider for MULTIPLE comments.
-     *
-     * @return array <array <int|array <array <string>>>>
-     */
-    public static function provideComments(): array
-    {
-        $comments = [
-            [ 1,    FactoryPhotos::TEST_PHOTO_COMMENTS ],
-            [ 2,    FactoryPhotos::TEST_PHOTO_COMMENTS ],
-            [ 3,    FactoryPhotos::TEST_PHOTO_COMMENTS ],
-            [ 5,    FactoryPhotos::TEST_PHOTO_COMMENTS ],
-            [ 7,    FactoryPhotos::TEST_PHOTO_COMMENTS ],
-        ];
-        return $comments;
     }
 
     /**
@@ -250,6 +225,42 @@ class API_PhotoTest extends API_BaseTest
 
         $this->assertTrue($created <= $updated);
         $this->assertLessThan(API_PhotoTest::TWO_HOURS, abs($created - $base));
+    }
+
+    /**
+     * @param array <API_Comment> $expectedComments
+     * @param array <API_Comment> $actualComments
+     */
+    private function assertComments(array $expectedComments, array $actualComments): void
+    {
+        $this->assertCount(count($expectedComments), $actualComments);
+
+        // The two Arrays of set values and returned results are NOT in the
+        // same order. So for each set value we need to scan the results,
+        // looking for the matching comment. When found compare, if the same,
+        // remove it from results.
+
+        /** @var array<API_Comment> $expectedComments */
+        foreach ($expectedComments as $expected)
+        {
+            foreach ($actualComments as $resultKey => $result)
+            {
+                if ($expected->getComment() == $result->getComment())
+                {
+                    // No need to assert the Comment itself, because this IF just did that!
+
+                    self::assertEquals($expected->getTitle(), $result->getTitle());
+
+                    unset($actualComments [$resultKey]);
+                    break;
+                }
+            }
+        }
+
+        // If the results array is NOT EMPTY after removing all of the matches,
+        // then test has failed.
+
+        self::assertCount(0, $actualComments);
     }
 
     // =====================================================
@@ -398,19 +409,21 @@ class API_PhotoTest extends API_BaseTest
     /**
      * Tests API_Photo->comment()
      *
-     * @dataProvider provideComment
+     * @dataProvider provideRunCount
      */
-    public function testComment(string $title, string $comment): void
+    public function testComment(int $ignore): void
     {
-        /** @var FactoryPhotos $photoFactory */
+        /** @var FactoryPhotos   $photoFactory    */
         $photoFactory = FactoryBase::getFactory(API_Photo::class);
-
+        /** @var FactoryComments $commentFactory  */
+        $commentFactory = FactoryBase::getFactory(API_Comment::class);
 
         $photo   = $photoFactory->makeRandomPhoto();
+        $comment = $commentFactory->makeRandomComment();
         $photoID = $photo->getID();
 
         // --------------------------------------------------
-        $success = $photo->comment($comment, $title);
+        $success = $photo->comment($comment->getComment(), $comment->getTitle());
         // --------------------------------------------------
 
         $this->assertTrue($success, 'comment returned FAIL.');
@@ -420,88 +433,50 @@ class API_PhotoTest extends API_BaseTest
         $checkerPhoto = API_Photo::get($photoID);
         $commentsList = $checkerPhoto->getComments();
 
-        /** @var array <\ShmuelAKam\Greenjeans\Api\Data\API_Comment> $commentsArray */
+        /** @var array <API_Comment> $commentsArray */
         $commentsArray = $commentsList->getList();
 
         $this->assertCount(1, $commentsArray);
-        $this->assertEquals($title, $commentsArray[0]->getTitle());
-        $this->assertEquals($comment, $commentsArray[0]->getComment());
+        $this->assertEquals($comment->getTitle(), $commentsArray[0]->getTitle());
+        $this->assertEquals($comment->getComment(), $commentsArray[0]->getComment());
     }
 
     /**
      * Tests API_Photo->comment()
+     * This test is identical to the test for testGetComments
      *
-     * @dataProvider provideComments
-     * @param int   $count
-     * @param array <array <string>> $comments
+     * @dataProvider provideSetSize
+     * @param int $count
      */
-    public function testComment_Multiple(int $count, array $comments): void
+    public function testComment_Multiple(int $count): void
     {
-        /** @var FactoryPhotos $photoFactory */
+        /** @var FactoryPhotos    $photoFactory   */
         $photoFactory = FactoryBase::getFactory(API_Photo::class);
-
+        /** @var FactoryComments  $commentFactory */
+        $commentFactory = FactoryBase::getFactory(API_Comment::class);
 
         $photo   = $photoFactory->makeRandomPhoto();
         $photoID = $photo->getID();
 
-        $setComments = [];
+        $commentsObjects = $commentFactory->makeRandomArray($count);
 
-        for ($i = 0; $i < $count; $i++)
+        foreach ($commentsObjects as $commentObj)
         {
-            $commentKey = array_rand($comments, 1);
-            $comment    = $comments  [$commentKey];
-
             // --------------------------------------------------
-            $commentSuccess = $photo->comment($comment [1], $comment [0]);
+            $commentSuccess = $photo->comment($commentObj->getComment(), $commentObj->getTitle());
             // --------------------------------------------------
 
             $this->assertTrue($commentSuccess);
-
-            $setComments [] = $comment;
-            unset($comments [$commentKey]);
         }
 
         // --------------------------------------------------
 
         $checkerPhoto = API_Photo::get($photoID);
 
-        $resultList = $checkerPhoto->getComments();
-
-        /** @var array <\ShmuelAKam\Greenjeans\Api\Data\API_Comment> $resultComments */
+        $resultList     = $checkerPhoto->getComments();
         $resultComments = $resultList->getList();
 
-        $this->assertCount($count, $resultComments);
-
-        // The two Arrays of set values and returned results are NOT in the
-        // same order. So for each set value we need to scan the results,
-        // looking for the matching comment. When found compare, if the same,
-        // remove it from results.
-
-        foreach ($setComments as $expected)
-        {
-            $expectedTitle   = $expected[0];
-            $expectedComment = $expected[1];
-
-            foreach ($resultComments as $resultKey => $result)
-            {
-                $actualComment = $result->getComment();
-
-                if ($expectedComment == $actualComment)
-                {
-                    // No need to assert the Comment itself, because this IF just did that!
-
-                    $this->assertEquals($expectedTitle, $result->getTitle());
-
-                    unset($resultComments [$resultKey]);
-                    break;
-                }
-            }
-        }
-
-        // If the results array is NOT EMPTY after removing all of the matches,
-        // then test has failed.
-
-        $this->assertCount(0, $resultComments);
+        $this->assertComments($commentsObjects, $resultComments);
     }
 
     /**
@@ -836,78 +811,38 @@ class API_PhotoTest extends API_BaseTest
      * Tests API_Photo->getComments()
      * This test is identical to the test for testComment_Multiple
      *
-     * @dataProvider provideComments
-     * @param int   $count
-     * @param array <array <string>> $comments
+     * @dataProvider provideSetSize
+     * @param int $count
      */
-    public function testGetComments(int $count, array $comments): void
+    public function testGetComments(int $count): void
     {
-        /** @var FactoryPhotos $photoFactory */
+        /** @var FactoryPhotos    $photoFactory   */
         $photoFactory = FactoryBase::getFactory(API_Photo::class);
-
+        /** @var FactoryComments  $commentFactory */
+        $commentFactory = FactoryBase::getFactory(API_Comment::class);
 
         $photo   = $photoFactory->makeRandomPhoto();
         $photoID = $photo->getID();
 
-        /** @var array <\ShmuelAKam\Greenjeans\Api\Data\API_Comment> $setComments */
-        $setComments = [];
+        $commentsObjects = $commentFactory->makeRandomArray($count);
 
-        for ($i = 0; $i < $count; $i++)
+        foreach ($commentsObjects as $commentObj)
         {
-            $commentKey = array_rand($comments, 1);
-            $comment    = $comments [$commentKey];
+            // --------------------------------------------------
+            $commentSuccess = $photo->comment($commentObj->getComment(), $commentObj->getTitle());
+            // --------------------------------------------------
 
-            $success = $photo->comment($comment [1], $comment [0]);
-
-            $this->assertTrue($success);
-
-            $setComments [] = $comment;
-            unset($comments [$commentKey]);
+            $this->assertTrue($commentSuccess);
         }
+
+        // --------------------------------------------------
 
         $checkerPhoto = API_Photo::get($photoID);
 
-        $this->assertNotNull($checkerPhoto);
-
-        // --------------------------------------------------
-        $resultList = $checkerPhoto->getComments();
-        // --------------------------------------------------
-
-        /** @var array <\ShmuelAKam\Greenjeans\Api\Data\API_Comment> $resultComments */
+        $resultList     = $checkerPhoto->getComments();
         $resultComments = $resultList->getList();
 
-        $this->assertCount($count, $resultComments);
-
-        // The two Arrays of set values and returned results are NOT in the
-        // same order. So for each set value we need to scan the results,
-        // looking for the matching comment. When found compare, if the same,
-        // remove it from results.
-
-        foreach ($setComments as $expected)
-        {
-            $expectedTitle   = $expected[0];
-            $expectedComment = $expected[1];
-
-            foreach ($resultComments as $resultKey => $result)
-            {
-                $actualComment = $result->getComment();
-
-                if ($expectedComment == $actualComment)
-                {
-                    // No need to assert the Comment itself, because this IF just did that!
-
-                    $this->assertEquals($expectedTitle, $result->getTitle());
-
-                    unset($resultComments [$resultKey]);
-                    break;
-                }
-            }
-        }
-
-        // If the results array is NOT EMPTY after removing all if the matches,
-        // then test has failed.
-
-        $this->assertCount(0, $resultComments);
+        $this->assertComments($commentsObjects, $resultComments);
     }
 
     /**
@@ -942,7 +877,7 @@ class API_PhotoTest extends API_BaseTest
         $this->assertNotNull($checkerPhoto);
 
         // --------------------------------------------------
-        // Must force call because tags already gotten when $checkerDoc was created.
+        // Must force call because tags already gotten when $checkerPhoto was created.
 
         $tagList = $checkerPhoto->getTags(getAll: true, force: true);
         // --------------------------------------------------

@@ -4,8 +4,10 @@ namespace ShmuelAKam\Greenjeans\Tests\Api;
 
 use ShmuelAKam\Greenjeans\Api\API_Profile;
 use ShmuelAKam\Greenjeans\Api\API_Video;
+use ShmuelAKam\Greenjeans\Api\Data\API_Comment;
 use ShmuelAKam\Greenjeans\Api\Data\API_Date;
 use ShmuelAKam\Greenjeans\Tests\Api\Help\FactoryBase;
+use ShmuelAKam\Greenjeans\Tests\Api\Help\FactoryComments;
 use ShmuelAKam\Greenjeans\Tests\Api\Help\FactoryDates;
 use ShmuelAKam\Greenjeans\Tests\Api\Help\FactoryProfiles;
 use ShmuelAKam\Greenjeans\Tests\Api\Help\FactoryVideos;
@@ -69,34 +71,6 @@ class API_VideoTest extends API_BaseTest
     public static function provideUploadedVideo(): array
     {
         return FactoryVideos::VIDEOS_UPLOADED_FROM_URL;
-    }
-
-    /**
-     * Provider single comments.
-     *
-     * @return array <array <string>>
-     */
-    public static function provideComment(): array
-    {
-        return FactoryVideos::TEST_VIDEO_COMMENTS;
-    }
-
-    /**
-     * Provider for MULTIPLE comments.
-     *
-     * @return array <array <int, int|list<list<string>>>>
-     */
-    public static function provideComments(): array
-    {
-        $comments = [
-            [ 1, FactoryVideos::TEST_VIDEO_COMMENTS ],
-            [ 2, FactoryVideos::TEST_VIDEO_COMMENTS ],
-            [ 3, FactoryVideos::TEST_VIDEO_COMMENTS ],
-            [ 5, FactoryVideos::TEST_VIDEO_COMMENTS ],
-            [ 7, FactoryVideos::TEST_VIDEO_COMMENTS ],
-        ];
-
-        return $comments;
     }
 
     /**
@@ -219,6 +193,42 @@ class API_VideoTest extends API_BaseTest
 
         self::assertTrue($created <= $updated);
         self::assertLessThan(API_VideoTest::FOUR_HOURS, abs($created - $base));
+    }
+
+    /**
+     * @param array <API_Comment> $expectedComments
+     * @param array <API_Comment> $actualComments
+     */
+    private function assertComments(array $expectedComments, array $actualComments): void
+    {
+        $this->assertCount(count($expectedComments), $actualComments);
+
+        // The two Arrays of set values and returned results are NOT in the
+        // same order. So for each set value we need to scan the results,
+        // looking for the matching comment. When found compare, if the same,
+        // remove it from results.
+
+        /** @var array<API_Comment> $expectedComments */
+        foreach ($expectedComments as $expected)
+        {
+            foreach ($actualComments as $resultKey => $result)
+            {
+                if ($expected->getComment() == $result->getComment())
+                {
+                    // No need to assert the Comment itself, because this IF just did that!
+
+                    self::assertEquals($expected->getTitle(), $result->getTitle());
+
+                    unset($actualComments [$resultKey]);
+                    break;
+                }
+            }
+        }
+
+        // If the results array is NOT EMPTY after removing all of the matches,
+        // then test has failed.
+
+        self::assertCount(0, $actualComments);
     }
 
     // =====================================================
@@ -361,18 +371,21 @@ class API_VideoTest extends API_BaseTest
     /**
      * Tests API_Video->comment()
      *
-     * @dataProvider provideComment
+     * @dataProvider provideRunCount
      */
-    public function testComment(string $title, string $comment): void
+    public function testComment(int $ignore): void
     {
-        /** @var FactoryVideos $videoFactory */
+        /** @var FactoryVideos   $videoFactory    */
         $videoFactory = FactoryBase::getFactory(API_Video::class);
+        /** @var FactoryComments $commentFactory  */
+        $commentFactory = FactoryBase::getFactory(API_Comment::class);
 
         $video   = $videoFactory->makeRandomVideo();
+        $comment = $commentFactory->makeRandomComment();
         $videoID = $video->getID();
 
         // --------------------------------------------------
-        $success = $video->comment($comment, $title);
+        $success = $video->comment($comment->getComment(), $comment->getTitle());
         // --------------------------------------------------
 
         self::assertTrue($success, 'comment returned FAIL.');
@@ -387,83 +400,46 @@ class API_VideoTest extends API_BaseTest
         $commentsArray = $commentsList->getList();
 
         self::assertCount(1, $commentsArray);
-        self::assertEquals($title, $commentsArray[0]->getTitle());
-        self::assertEquals($comment, $commentsArray[0]->getComment());
+        $this->assertEquals($comment->getTitle(), $commentsArray[0]->getTitle(), 'Title does not match');
+        $this->assertEquals($comment->getComment(), $commentsArray[0]->getComment(), 'Comment does not match');
     }
 
     /**
      * Tests API_Video->comment()
+     * This test is identical to the test for testGetComments
      *
-     * @dataProvider provideComments
+     * @dataProvider provideSetSize
      * @param int $count
-     * @param array <array <string>> $comments
      */
-    public function testComment_Multiple(int $count, array $comments): void
+    public function testComment_Multiple(int $count): void
     {
-        /** @var FactoryVideos $videoFactory */
+        /** @var FactoryVideos   $videoFactory */
         $videoFactory = FactoryBase::getFactory(API_Video::class);
+        /** @var FactoryComments $commentFactory */
+        $commentFactory = FactoryBase::getFactory(API_Comment::class);
 
         $video   = $videoFactory->makeRandomVideo();
         $videoID = $video->getID();
 
-        $setComments = [];
+        $commentsObjects = $commentFactory->makeRandomArray($count);
 
-        for ($i = 0; $i < $count; $i++)
+        foreach ($commentsObjects as $commentObj)
         {
-            $commentKey = array_rand($comments, 1);
-            $comment    = $comments  [$commentKey];
-
             // --------------------------------------------------
-            $commentSuccess = $video->comment($comment[1], $comment[0]);
+            $commentSuccess = $video->comment($commentObj->getComment(), $commentObj->getTitle());
             // --------------------------------------------------
 
-            self::assertTrue($commentSuccess);
-
-            $setComments [] = $comment;
-            unset($comments [$commentKey]);
+            $this->assertTrue($commentSuccess);
         }
 
         // --------------------------------------------------
 
-        $checkerVideo = API_Video::get($videoID);
+        $checkerDoc = API_Video::get($videoID);
 
-        $resultList = $checkerVideo->getComments();
-
-        /** @var array <\ShmuelAKam\Greenjeans\Api\Data\API_Comment> $resultComments */
+        $resultList     = $checkerDoc->getComments();
         $resultComments = $resultList->getList();
 
-        self::assertCount($count, $resultComments);
-
-        // The two Arrays of set values and returned results are NOT in the
-        // same order. So for each set value we need to scan the results,
-        // looking for the matching comment. When found compare, if the same,
-        // remove it from results.
-
-        foreach ($setComments as $expected)
-        {
-            $expectedTitle   = $expected[0];
-            $expectedComment = $expected[1];
-
-            foreach ($resultComments as $resultKey => $result)
-            {
-                $actualComment = $result->getComment();
-
-                if ($expectedComment == $actualComment)
-                {
-                    // No need to assert the Comment itself, because this IF just did that!
-
-                    self::assertEquals($expectedTitle, $result->getTitle());
-
-                    unset($resultComments[$resultKey]);
-                    break;
-                }
-            }
-        }
-
-        // If the results array is NOT EMPTY after removing all of the matches,
-        // then test has failed.
-
-        self::assertCount(0, $resultComments);
+        $this->assertComments($commentsObjects, $resultComments);
     }
 
     /**
@@ -788,77 +764,40 @@ class API_VideoTest extends API_BaseTest
 
     /**
      * Tests API_Video->getComments()
+     * This test is identical to the test for testComment_Multiple
      *
-     * @dataProvider provideComments
+     * @dataProvider provideSetSize
      * @param int $count
-     * @param array <array <string>> $comments
      */
-    public function testGetComments(int $count, array $comments): void
+    public function testGetComments(int $count): void
     {
-        /** @var FactoryVideos $videoFactory */
+        /** @var FactoryVideos   $videoFactory */
         $videoFactory = FactoryBase::getFactory(API_Video::class);
+        /** @var FactoryComments $commentFactory */
+        $commentFactory = FactoryBase::getFactory(API_Comment::class);
 
         $video   = $videoFactory->makeRandomVideo();
         $videoID = $video->getID();
 
-        $setComments = [];
+        $commentsObjects = $commentFactory->makeRandomArray($count);
 
-        for ($i = 0; $i < $count; $i++)
+        foreach ($commentsObjects as $commentObj)
         {
-            $commentKey = array_rand($comments, 1);
-            $comment    = $comments [$commentKey];
+            // --------------------------------------------------
+            $commentSuccess = $video->comment($commentObj->getComment(), $commentObj->getTitle());
+            // --------------------------------------------------
 
-            $success = $video->comment($comment[1], $comment[0]);
-
-            self::assertTrue($success);
-
-            $setComments [] = $comment;
-            unset($comments [$commentKey]);
+            $this->assertTrue($commentSuccess);
         }
 
-        $checkerVideo = API_Video::get($videoID);
-
-        self::assertNotNull($checkerVideo);
-
-        // --------------------------------------------------
-        $resultList = $checkerVideo->getComments();
         // --------------------------------------------------
 
-        /** @var array <\ShmuelAKam\Greenjeans\Api\Data\API_Comment> $resultComments */
+        $checkerDoc = API_Video::get($videoID);
+
+        $resultList     = $checkerDoc->getComments();
         $resultComments = $resultList->getList();
 
-        self::assertCount($count, $resultComments);
-
-        // The two Arrays of set values and returned results are NOT in the
-        // same order. So for each set value we need to scan the results,
-        // looking for the matching comment. When found compare, if the same,
-        // remove it from results.
-
-        foreach ($setComments as $expected)
-        {
-            $expectedTitle   = $expected[0];
-            $expectedComment = $expected[1];
-
-            foreach ($resultComments as $resultKey => $result)
-            {
-                $actualComment = $result->getComment();
-
-                if ($expectedComment == $actualComment)
-                {
-                    // No need to assert the Comment itself, because this IF just did that!
-
-                    self::assertEquals($expectedTitle, $result->getTitle());
-
-                    unset($resultComments [$resultKey]);
-                    break;
-                }
-            }
-        }
-
-        // If the results array is NOT EMPTY after removing all if the matches,
-        // then test has failed.
-
-        self::assertCount(0, $resultComments);
+        $this->assertComments($commentsObjects, $resultComments);
     }
 
     /**

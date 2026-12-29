@@ -126,39 +126,6 @@ class FactoryVideos extends FactoryBase
         'Update 6' => [ 'Title',    'Description',  '2001-02-03' ],
     ];
 
-    /** @var array <array <string>> TEST_VIDEO_COMMENTS
-     *      Used by API_ProfileTest & API_VideoTest */
-    public const TEST_VIDEO_COMMENTS = [
-        [
-            'Boring!',
-            'How absolutely boring'
-        ],
-        [
-            'Why?',
-            'Who wrote this crap.'
-        ],
-        [
-            'Seriously',
-            'Whoa. Seriously?'
-        ],
-        [
-            'Not really',
-            'Fascinating'
-        ],
-        [
-            'Not news',
-            'NYT Best-seller list.'
-        ],
-        [
-            'What a bother',
-            'No, just No. Don\'t bother.'
-        ],
-        [
-            'Mind boggling',
-            'Behold this most profound video. It shall boggle your mind.'
-        ]
-    ];
-
     /**
      * These files EXIST on the Geni Server.
      * @var array <string, array <string|NULL>> VIDEOS_UPLOADED_FROM_URL

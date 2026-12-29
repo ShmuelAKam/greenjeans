@@ -6,7 +6,7 @@ use ShmuelAKam\Greenjeans\Api\API_Photo;
 use ShmuelAKam\Greenjeans\Api\Data\API_Comment;
 use ShmuelAKam\Greenjeans\Api\Data\API_Location;
 use ShmuelAKam\Greenjeans\Tests\Api\Help\FactoryBase;
-use ShmuelAKam\Greenjeans\Tests\Api\Help\FactoryDocuments;
+use ShmuelAKam\Greenjeans\Tests\Api\Help\FactoryComments;
 use ShmuelAKam\Greenjeans\Tests\Api\Help\FactoryLocations;
 use ShmuelAKam\Greenjeans\Tests\Api\Help\FactoryPhotos;
 
@@ -129,7 +129,8 @@ class FactoryMapperPhotos extends FactoryPhotos
     ): array {
         /** @var FactoryLocations $locationFactory */
         $locationFactory = FactoryBase::getFactory(API_Location::class);
-
+        /** @var FactoryComments  $commentFactory  */
+        $commentFactory = FactoryBase::getFactory(API_Comment::class);
 
         static $HALF_HOUR = 1800;
 
@@ -159,7 +160,7 @@ class FactoryMapperPhotos extends FactoryPhotos
         if ($full)
         {
             $photoParam ['tags']     = $this->makeTagList($numTags);
-            $photoParam ['comments'] = $this->makeCommentList($numComments);
+            $photoParam ['comments'] = $commentFactory->makeRandomArray($numComments);
 
             if ($date != null)
             {
@@ -185,29 +186,6 @@ class FactoryMapperPhotos extends FactoryPhotos
     protected function makeTagList(int $size): array
     {
         return FactoryBase::makeIDList('profile', $size);
-    }
-
-    /**
-     * @param int $size
-     * @return array <API_Comment>
-     */
-    protected function makeCommentList(int $size): array
-    {
-        $currentComments = FactoryDocuments::TEST_DOC_COMMENTS;
-        $photoComments   = [];
-
-        for ($i = 0; $i < $size; $i++)
-        {
-            $randomKey                   = array_rand($currentComments);
-            $commentParam                = $currentComments[$randomKey];
-            $commentParam ['created_at'] = (string) time();
-
-            unset($currentComments[$randomKey]);
-
-            $photoComments[] = API_Comment::newFromArray($commentParam);
-        }
-
-        return $photoComments;
     }
 
     protected function makeURL(string $fileId): string

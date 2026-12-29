@@ -97,11 +97,23 @@ class API_Date
         {
             if (count($first->values) == count($second->values))
             {
-                // Same number of fields. Compare the fields.
+                // Verify same number of fields. Compare the fields.
                 $diffs = array_diff_assoc($first->values, $second->values);
+
                 if (count($diffs) == 0)
                 {
-                    $same = true;
+                    $compareFields = true;
+
+                    foreach ($first->values as $field => $value)
+                    {
+                        if ($value != $second->values [$field])
+                        {
+                            $compareFields = false;
+                            break;
+                        }
+                    }
+
+                    $same = $compareFields;
                 }
             }
         }
@@ -139,7 +151,7 @@ class API_Date
             }
         }
 
-        // Verify that range value is valid. It has already been set by
+        // Verify that range value is valid. It's VALUE has already been set by
         // the loop above. So if invalid, we must remove it.
 
         if (isset($arrayValues ['range'])
@@ -165,7 +177,7 @@ class API_Date
     }
 
     /**
-     * Returns array to send be to Server in API calls (as part of larger objects).
+     * Returns array to send to Server in API calls (as part of larger objects).
      * @return array<string, int|string>
      */
     public function makeParamArray(): array
@@ -315,11 +327,17 @@ class API_Date
     {
         $dateFields = [ 'day', 'month', 'year', 'end_day', 'end_month', 'end_year' ];
 
-        $startDateVals = explode('/', $startTimestamp);
+        $arrayValues = [];
 
-        foreach ($startDateVals as $index => $field)
+        if ($startTimestamp != '')
         {
-            $arrayValues [$dateFields [$index]] = (int) trim($field);
+            $startDateVals = explode('/', $startTimestamp);
+
+            foreach ($startDateVals as $index => $field)
+            {
+                $fieldName                = $dateFields [$index];
+                $arrayValues [$fieldName] = (int) trim($field);
+            }
         }
 
         if ($endTimestamp != '')
@@ -328,7 +346,8 @@ class API_Date
 
             foreach ($endDateVals as $index => $field)
             {
-                $arrayValues [$dateFields [$index + 3]] = (int) trim($field);
+                $fieldName                = $dateFields [$index + 3];
+                $arrayValues [$fieldName] = (int) trim($field);
             }
         }
 
@@ -346,13 +365,16 @@ class API_Date
     public static function fromJSON(string $startJSON, string $endJSON = ''): API_Date
     {
         $arrayValues = [];
+        $endValues   = [];
 
-        self::parseJSONDate($startJSON, 'year', 'month', 'day', $arrayValues);
+        $startValues = self::parseJSONDate($startJSON, true);
 
         if ($endJSON !== '')
         {
-            self::parseJSONDate($endJSON, 'end_year', 'end_month', 'end_day', $arrayValues);
+            $endValues = self::parseJSONDate($endJSON, false);
         }
+
+        $arrayValues = array_merge($startValues, $endValues);
 
         return API_Date::newFromArray($arrayValues);
     }
@@ -654,34 +676,44 @@ class API_Date
 
     /**
      * Parse single JSON date into $arrayValues fields.
-     * @param string $jsonDate
-     * @param string $yearKey   Name of date  field. 'day'   or 'end_day'.
-     * @param string $monthKey  Name of month field. 'month' or 'end_month'.
-     * @param string $dayKey    Name of year  field. 'year'  or 'end_year'.
-     * @param array <string, int> $arrayValues Passed by reference.
+     * @param  string $jsonDate
+     * @param  bool   $startYear
+     * @return array <string, int> $arrayValues.
      */
-    private static function parseJSONDate(string $jsonDate, string $yearKey, string $monthKey, string $dayKey, array &$arrayValues): void
+    private static function parseJSONDate(string $jsonDate, bool $startYear): array
     {
-        $matches = [];
+        if ($startYear)
+        {
+            $prefix = '';
+        }
+        else
+        {
+            $prefix = 'end_';
+        }
+
+        $matches     = [];
+        $arrayValues = [];
 
         if (preg_match('/^(?P<year>-?\d+)(?:-(?P<month>\d{2}))?(?:-(?P<day>\d{2}))?$/', $jsonDate, $matches))
         {
-            $arrayValues[$yearKey] = (int) $matches['year'];
+            $arrayValues[$prefix . 'year'] = (int) $matches['year'];
 
             if (isset($matches['month']))
             {
-                $arrayValues[$monthKey] = (int) $matches['month'];
+                $arrayValues[$prefix . 'month'] = (int) $matches['month'];
             }
 
             if (isset($matches['day']))
             {
-                $arrayValues[$dayKey] = (int) $matches['day'];
+                $arrayValues[$prefix . 'day'] = (int) $matches['day'];
             }
         }
         else
         {
             throw new API_Exception("Invalid JSON date format: {$jsonDate}", API_Exception::BAD_DATE);
         }
+
+        return $arrayValues;
     }
 
     /**

@@ -22,7 +22,6 @@ abstract class API_Wrapper
 
     // The three values used to autheticate the application. These are set by
     // Geni when the application is registered.
-    // TODO Probably should use some encryption mechanism to hide them.
 
     protected int    $AppNumber;
     protected string $AppID;
@@ -340,7 +339,6 @@ abstract class API_Wrapper
 
     /**
      * Save Session Auth values to JSON file.
-     * TODO This is probably NOT a good idea. At the least it should be encrypted.
      * @param string $fileName
      * @return bool Success of write.
      */

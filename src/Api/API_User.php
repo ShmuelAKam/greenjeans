@@ -31,8 +31,8 @@ class API_User extends API_Base
 
     /**
      * This array can be used to store ANY user-provided data, at run-time.
-     * This is the ONLY field in this object that can be modified.
-     * TODO Currently this field is not needed, because the get function ALWAYS
+     * This is the ONLY field in this object that can be modified. Currently
+     * this field is not REALLY needed, because the get function ALWAYS
      * queries the server. This should be changed somehow, for when using a
      * persistence layer.
      * @var array<string, string|array<string, mixed>>

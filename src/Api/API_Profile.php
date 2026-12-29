@@ -1474,7 +1474,7 @@ class API_Profile extends API_Base
      */
     public function add(): ?API_Profile
     {
-        return $this->addRelative($this, '/add', specificParams: null);
+        return $this->addRelative($this, '/add', '', partnerEvents: []);
     }
 
     /**
@@ -1631,18 +1631,13 @@ class API_Profile extends API_Base
             source: API_ProfileSource::Add_API,
         );
 
-        if (self::validateModifier ($relationshipModifier))
+        self::validateModifier($relationshipModifier);
+        if ($relationshipModifier != '')
         {
-            if ($relationshipModifier != '')
-            {
-                $profileParams ['relationship_modifier'] = $relationshipModifier;
-            }
+            $profileParams ['relationship_modifier'] = $relationshipModifier;
         }
 
-        if (!empty($partnerEvents))
-        {
-            $addParams = array_merge($profileParams, $partnerEvents);
-        }
+        $addParams = array_merge($profileParams, $partnerEvents);
 
         // -------------------------------
         $relativeArray = $API_Wrap->callAPI_POST($addURL, $addParams);
@@ -1677,7 +1672,7 @@ class API_Profile extends API_Base
         }
         else
         {
-            throw new \InvalidArgumentException ("Bad modifier value ('$relationshipModifier')");
+            throw new \InvalidArgumentException("Bad modifier value ('$relationshipModifier')");
         }
     }
 

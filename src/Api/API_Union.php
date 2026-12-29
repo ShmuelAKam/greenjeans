@@ -147,12 +147,11 @@ class API_Union extends API_Base
             source: API_ProfileSource::Add_API,
         );
 
-        if (API_Profile::validateModifier ($relationshipModifier))
+        API_Profile::validateModifier($relationshipModifier);
+
+        if ($relationshipModifier != '')
         {
-            if ($relationshipModifier != '')
-            {
-                $addParamArray ['relationship_modifier'] = $relationshipModifier;
-            }
+            $addParamArray ['relationship_modifier'] = $relationshipModifier;
         }
 
         if ($isChild)
@@ -229,7 +228,7 @@ class API_Union extends API_Base
         $childID = null;
 
         // -------------------------------
-        $childID = $this->add($child, isChild: true, modifier: $relationshipModifier);
+        $childID = $this->add($child, true, $relationshipModifier);
         // -------------------------------
 
         $this->children [] = $childID;
@@ -252,7 +251,7 @@ class API_Union extends API_Base
      */
     public function addPartner(API_Profile &$partner): ?string
     {
-        $partnerID         = $this->add($partner, isChild: false, modifier: '');
+        $partnerID         = $this->add($partner, isChild: false, relationshipModifier: '');
         $this->partners [] = $partnerID;
 
         return $partnerID;

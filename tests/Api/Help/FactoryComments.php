@@ -79,7 +79,9 @@ class FactoryComments extends FactoryBase
         $createdAt    = (string) time();
 
         // Manage array of comments, so that comments are not repeated in a
-        // regular run. The factory is reset every time the factory is gotten.        unset($this->currentComments [$commentKey]);
+        // regular run. The factory is reset every time getFactory is called.
+
+        unset($this->currentComments [$commentKey]);
 
         if (empty($this->currentComments))
         {
@@ -97,16 +99,16 @@ class FactoryComments extends FactoryBase
     }
 
     /**
-     * @param int $numComments
-     * @param string $title
+     * @param  int    $size  Size of array
+     * @param  string $title Optional name for events, to create run of values.
      * @return array <API_Comment>
      */
-    public function makeRandomArray(int $numComments, string $title = ''): array
+    public function makeRandomArray(int $size, string $title = ''): array
     {
         $comments     = [];
         $commentTitle = '';
 
-        for ($i = 0; $i < $numComments; $i++)
+        for ($i = 0; $i < $size; $i++)
         {
             if ($title != '')
             {

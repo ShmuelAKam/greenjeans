@@ -76,7 +76,7 @@ class FactoryDocuments extends FactoryBase
      *
      * @return API_Document
      */
-    public function makeRandomDocument(): API_Document
+    public function makeRandomDocument(string $title = ''): API_Document
     {
         if ($this->getTotalCreated() % 2 == 0)
         {
@@ -89,6 +89,11 @@ class FactoryDocuments extends FactoryBase
 
         $randomKey = array_rand($source);
         $values    = $source [$randomKey];
+
+        if ($title != '')
+        {
+            $values ['title'] = $title;
+        }
 
         $newDoc = $this->makeDocument(... $values);
 
@@ -132,16 +137,23 @@ class FactoryDocuments extends FactoryBase
 
     /**
      * Create an array of new document objects.
-     * @param int $num Number of documents to create.
+     * @param  int    $size  Size of array
+     * @param  string $title Optional name for events, to create run of values.
      * @return array <\ShmuelAKam\Greenjeans\Api\API_Document> created new documents.
      */
-    public function makeDocuments(int $num): array
+    public function makeRandomArray(int $size, string $title = ''): array
     {
         $documents = [];
+        $docTitle  = '';
 
-        for ($ind = 0; $ind < $num; $ind++)
+        for ($ind = 0; $ind < $size; $ind++)
         {
-            $documents[] = $this->makeRandomDocument();
+            if ($title != '')
+            {
+                $docTitle = "$title-$ind";
+            }
+
+            $documents[] = $this->makeRandomDocument($docTitle);
         }
 
         return $documents;

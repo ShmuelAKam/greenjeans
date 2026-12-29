@@ -101,7 +101,7 @@ class FactoryPhotos extends FactoryBase
      *
      * @return API_Photo
      */
-    public function makeRandomPhoto(?string $album_id = null): ?API_Photo
+    public function makeRandomPhoto(?string $album_id = null, string $title = ''): ?API_Photo
     {
         if ($this->getTotalCreated() % 2 == 0)
         {
@@ -115,10 +115,47 @@ class FactoryPhotos extends FactoryBase
         $index  = array_rand($source);
         $values = $source[$index];
 
-        // Title Album, Date Description FileName FileType
-        $newPhoto = $this->makePhoto($values[0], $album_id, $values[1], $values[2], $values[3], $values[4]);
+        // Optional title, used for creating runs of title values:
+        //      photo-1, photo-2, photo-3,....
+
+        if ($title != '')
+        {
+            $values[0] = $title;
+        }
+
+        $newPhoto = $this->makePhoto(
+            $values[0], // Title
+            $album_id,  // Album
+            $values[1], // Date
+            $values[2], // Description
+            $values[3], // FileName
+            $values[4], // FileType
+        );
 
         return $newPhoto;
+    }
+
+    /**
+     * @param  int    $size  Size of array
+     * @param  string $title Optional name for events, to create run of values.
+     * @return array <API_Photo>
+     */
+    public function makeRandomArray(int $size, string $title = ''): array
+    {
+        $photos     = [];
+        $photoTitle = '';
+
+        for ($i = 0; $i < $size; $i++)
+        {
+            if ($title != '')
+            {
+                $photoTitle = "$title-$i";
+            }
+
+            $photos [] = $this->makeRandomPhoto(title: $photoTitle);
+        }
+
+        return $photos;
     }
 
     public function getAlbumID(): string
@@ -132,7 +169,7 @@ class FactoryPhotos extends FactoryBase
     }
 
     //======================================================
-    // Class constans for various tests and data providers.
+    // Class constants for various tests and data providers.
 
     /**
      * All calls to ADD must include either file+file_name or text.

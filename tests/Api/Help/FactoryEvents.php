@@ -27,7 +27,7 @@ class FactoryEvents extends FactoryBase
         return new API_Event($name, $description, $date, $location);
     }
 
-    public function makeRandomEvent(): API_Event
+    public function makeRandomEvent(string $title = ''): API_Event
     {
         // TODO Finish. Add random event name and description.
         /** @var FactoryDates $dateFactory */
@@ -42,7 +42,35 @@ class FactoryEvents extends FactoryBase
         $randomDate     = $dateFactory->makeRandomDate();
         $randomLocation = $locationFactory->makeRandomLocation();
 
+        if ($title != '')
+        {
+            $eventName = $title;
+        }
+
         return $this->makeTestEvent($eventName, $eventDescription, $randomDate, $randomLocation);
+    }
+
+    /**
+     * @param  int    $size  Size of array
+     * @param  string $title Optional name for events, to create run of values.
+     * @return array <API_Event>
+     */
+    public function makeRandomArray(int $size, string $title = ''): array
+    {
+        $events     = [];
+        $eventTitle = '';
+
+        for ($i = 0; $i < $size; $i++)
+        {
+            if ($title != '')
+            {
+                $eventTitle = "$title-$i";
+            }
+
+            $events [] = $this->makeRandomEvent($eventTitle);
+        }
+
+        return $events;
     }
 
     protected function makeBMDEvents(string $name, ?string $description = null, ?API_Date $date = null, ?API_Location $location = null, bool $random = true): API_Event

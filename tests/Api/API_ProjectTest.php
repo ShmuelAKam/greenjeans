@@ -211,7 +211,7 @@ class API_ProjectTest extends API_BaseTest
 
         $this->aPI_Project = API_Project::get(FactoryProjects::PROJECT_IDS ['Test_Project']);
 
-        $documentsToAdd = $documentFactory->makedocuments($addCount);
+        $documentsToAdd = $documentFactory->makeRandomArray($addCount);
         $documentIDs    = $documentFactory->makeArrayIDs($documentsToAdd, getID: true);
 
         // --------------------------------------------------

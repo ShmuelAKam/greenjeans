@@ -10,7 +10,7 @@ namespace ShmuelAKam\Greenjeans\Tests\Api\Help;
 class FactoryProjects extends FactoryBase
 {
     //======================================================
-    // Class constans for various tests and data providers.
+    // Class constants for various tests and data providers.
 
     public const TEST_PROJECT = [
         'UID'          => 'project-4513134',

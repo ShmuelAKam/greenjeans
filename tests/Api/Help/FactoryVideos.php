@@ -83,16 +83,44 @@ class FactoryVideos extends FactoryBase
      *
      * @return API_Video
      */
-    public function makeRandomVideo(): ?API_Video
+    public function makeRandomVideo(string $title = ''): ?API_Video
     {
         $index  = array_rand(self::TEST_VIDEO_FIELDS);
         $values = self::TEST_VIDEO_FIELDS[$index];
 
+        if ($title != '')
+        {
+            $values[0] = $title;
+        }
+
         return $this->makeVideo(...$values);
     }
 
+    /**
+     * @param  int    $size  Size of array
+     * @param  string $title Optional name for events, to create run of values.
+     * @return array <API_Video>
+     */
+    public function makeRandomArray(int $size, string $title = ''): array
+    {
+        $videos     = [];
+        $videoTitle = '';
+
+        for ($i = 0; $i < $size; $i++)
+        {
+            if ($title != '')
+            {
+                $videoTitle = "$title-$i";
+            }
+
+            $videos [] = $this->makeRandomVideo($videoTitle);
+        }
+
+        return $videos;
+    }
+
     //======================================================
-    // Class constans for various tests and data providers.
+    // Class constants for various tests and data providers.
 
     /**
      * @var array<string, array <string|NULL>> TEST_VIDEO_FIELDS

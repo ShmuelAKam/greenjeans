@@ -171,7 +171,7 @@ class API_Project extends API_Base
         API_Project $proj2,
         bool        $withUpdated = false,
         bool        $withLists = false,
-    ) {
+    ): bool {
         $same = true;
 
         if ($proj1->id != $proj2->id
@@ -194,15 +194,12 @@ class API_Project extends API_Base
 
         if ($same && $withLists)
         {
-            // TODO NOT implemented. Requires __equals for API_ListProfiles class,
-            //      probably for list base class - API_ListBase.
-
-            // if (!__equals ($proj1->collaborators, $proj2->collaborators) ||
-            //     !__equals ($proj1->followers,     $proj2->followers)     ||
-            //     !__equals ($proj1->profiles,      $proj2->profiles))
-            // {
-            //     $same = FALSE;
-            // }
+            if (!API_ListProfiles::__equals($proj1->collaborators, $proj2->collaborators)
+                || !API_ListProfiles::__equals($proj1->followers, $proj2->followers)
+                || !API_ListProfiles::__equals($proj1->profiles, $proj2->profiles))
+            {
+                $same = false;
+            }
         }
 
         return $same;

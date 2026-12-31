@@ -92,7 +92,7 @@ class FactoryDocuments extends FactoryBase
 
         if ($title != '')
         {
-            $values ['title'] = $title;
+            $values [0] = $title;
         }
 
         $newDoc = $this->makeDocument(... $values);
